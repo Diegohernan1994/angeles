@@ -1,0 +1,442 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getAuthenticatedProfile, isSupabaseConfigured } from '../lib/supabase';
+
+export const prerender = false;
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+if (configured && !auth) {
+  return Astro.redirect('/mi-aula/?next=/mi-cuenta/');
+}
+
+let purchasedCourses: any[] = [];
+let userOrders: any[] = [];
+
+if (auth) {
+  const [enrRes, ordRes, progRes] = await Promise.all([
+    auth.supabase
+      .from('enrollments')
+      .select('id, status, enrolled_at, courses (id, slug, title, description, thumbnail_url)')
+      .eq('user_id', auth.user.id)
+      .eq('status', 'active'),
+    auth.supabase
+      .from('orders')
+      .select('id, currency, amount, status, provider, created_at, products (title)')
+      .eq('user_id', auth.user.id)
+      .order('created_at', { ascending: false })
+      .limit(20),
+    auth.supabase
+      .from('lesson_progress')
+      .select('lesson_id')
+      .eq('user_id', auth.user.id)
+      .eq('completed', true),
+  ]);
+
+  userOrders = ordRes.data || [];
+  const completedSet = new Set((progRes.data || []).map((r: any) => r.lesson_id));
+  const rawCourses = (enrRes.data || []).map((e: any) => e.courses).filter(Boolean);
+
+  for (const c of rawCourses) {
+    const { data: lessons } = await auth.supabase
+      .from('lessons')
+      .select('id')
+      .eq('course_id', c.id);
+    const total = lessons?.length || 0;
+    const done = (lessons || []).filter((l: any) => completedSet.has(l.id)).length;
+    purchasedCourses.push({
+      ...c,
+      totalLessons: total,
+      completedLessons: done,
+      percent: total > 0 ? Math.round((done / total) * 100) : 0,
+    });
+  }
+}
+---
+
+<BaseLayout
+  title="Mi Cuenta — Ángeles Achilles"
+  description="Gestioná tu perfil, contraseña y accedé a tus cursos comprados."
+>
+  <section class="acct-wrap">
+    <div class="container">
+      <div class="acct-head">
+        <div>
+          <span class="acct-eyebrow">Mi Cuenta</span>
+          <h1>Hola, {auth?.profile?.full_name || auth?.profile?.email || 'Alumno/a'}</h1>
+          <p>Administrá tus datos de perfil, contraseña y accedé directo a tus cursos comprados.</p>
+        </div>
+        <div class="acct-head-actions">
+          <a href="/mi-aula/" class="btn-angeles">Ir al Aula</a>
+          {auth?.profile?.role === 'admin' && (
+            <a href="/admin/" class="btn-angeles btn-angeles--light">Panel Admin</a>
+          )}
+          <form method="post" action="/api/auth/logout/">
+            <button type="submit" class="acct-logout">Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 1. ACCESOS A CURSOS COMPRADOS -->
+      <div class="acct-section">
+        <h2>Mis cursos comprados</h2>
+        {purchasedCourses.length === 0 ? (
+          <div class="acct-card acct-empty">
+            <p>Todavía no tenés cursos comprados asociados a tu cuenta.</p>
+            <a href="/mis-cursos/" class="btn-angeles">Ver catálogo de cursos</a>
+          </div>
+        ) : (
+          <div class="acct-courses-grid">
+            {purchasedCourses.map((c) => (
+              <article class="acct-course-card">
+                {c.thumbnail_url && <img src={c.thumbnail_url} alt={c.title} loading="lazy" />}
+                <div class="acct-course-body">
+                  <h3>{c.title}</h3>
+                  <div class="acct-progress">
+                    <div class="acct-progress-bar">
+                      <span style={`width:${c.percent}%`}></span>
+                    </div>
+                    <small>{c.completedLessons}/{c.totalLessons} clases ({c.percent}%)</small>
+                  </div>
+                  <a href={`/mi-aula/curso/${c.slug}/`} class="btn-angeles acct-course-btn">
+                    Entrar al curso
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <!-- 2. DATOS DEL PERFIL Y CONTRASEÑA -->
+      <div class="acct-two-cols">
+        <div class="acct-card">
+          <h2>Datos de mi perfil</h2>
+          <form class="acct-form" data-profile-action="profile">
+            <label>
+              Nombre y apellido
+              <input
+                type="text"
+                name="fullName"
+                required
+                value={auth?.profile?.full_name || ''}
+                placeholder="Tu nombre completo"
+              />
+            </label>
+            <label>
+              Correo electrónico
+              <input
+                type="email"
+                name="email"
+                required
+                value={auth?.profile?.email || auth?.user?.email || ''}
+                placeholder="tu@email.com"
+              />
+            </label>
+            <button type="submit" class="btn-angeles">Guardar datos</button>
+            <p class="acct-msg" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="acct-card">
+          <h2>Cambiar contraseña</h2>
+          <form class="acct-form" data-profile-action="password">
+            <label>
+              Nueva contraseña
+              <input
+                type="password"
+                name="password"
+                required
+                minlength="6"
+                autocomplete="new-password"
+                placeholder="Mínimo 6 caracteres"
+              />
+            </label>
+            <label>
+              Confirmar nueva contraseña
+              <input
+                type="password"
+                name="confirmPassword"
+                required
+                minlength="6"
+                autocomplete="new-password"
+                placeholder="Repetí tu nueva contraseña"
+              />
+            </label>
+            <button type="submit" class="btn-angeles">Actualizar contraseña</button>
+            <p class="acct-msg" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+
+      <!-- 3. HISTORIAL DE COMPRAS -->
+      {userOrders.length > 0 && (
+        <div class="acct-section">
+          <div class="acct-card">
+            <h2>Mis compras recientes</h2>
+            <div class="acct-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Producto</th>
+                    <th>Medio</th>
+                    <th>Monto</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {userOrders.map((o: any) => (
+                    <tr>
+                      <td>{new Date(o.created_at).toLocaleDateString('es-AR')}</td>
+                      <td>{o.products?.title || '-'}</td>
+                      <td>{o.provider}</td>
+                      <td>{o.currency} {o.amount}</td>
+                      <td>{o.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.querySelectorAll('[data-profile-action]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const action = form.dataset.profileAction;
+      const msg = form.querySelector('.acct-msg');
+      const btn = form.querySelector('button[type="submit"]');
+      const payload = Object.fromEntries(new FormData(form).entries());
+      payload.action = action;
+
+      btn.disabled = true;
+      msg.textContent = 'Guardando...';
+      msg.className = 'acct-msg';
+
+      try {
+        const res = await fetch('/api/auth/update-profile/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'No se pudieron guardar los cambios.');
+        msg.textContent = json.message || 'Cambios guardados.';
+        msg.className = 'acct-msg is-ok';
+        if (action === 'password') form.reset();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'acct-msg is-err';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .acct-wrap {
+    padding: clamp(40px, 5vw, 72px) 0 84px;
+    min-height: 65vh;
+  }
+  .acct-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding-bottom: 24px;
+    margin-bottom: 36px;
+    border-bottom: 1px solid #e6dad3;
+  }
+  .acct-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #d78e8e;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .acct-head h1 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 400;
+    color: #262626;
+  }
+  .acct-head p {
+    margin: 0;
+    font-size: 14.5px;
+  }
+  .acct-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .acct-logout {
+    background: transparent;
+    border: 1px solid #cfc4bd;
+    color: #6a6a6a;
+    padding: 16px 20px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .acct-logout:hover {
+    border-color: #d78e8e;
+    color: #d78e8e;
+  }
+
+  .acct-section {
+    margin-bottom: 36px;
+  }
+  .acct-section > h2,
+  .acct-card h2 {
+    margin: 0 0 18px;
+    font-size: 19px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+
+  .acct-card {
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    padding: 28px;
+  }
+  .acct-empty {
+    text-align: center;
+    padding: 36px 24px;
+  }
+  .acct-empty p {
+    margin: 0 0 18px;
+  }
+
+  .acct-courses-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .acct-course-card {
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    display: flex;
+    flex-direction: column;
+  }
+  .acct-course-card img {
+    width: 100%;
+    height: 175px;
+    object-fit: cover;
+  }
+  .acct-course-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+  .acct-course-body h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: #262626;
+    line-height: 1.4;
+  }
+  .acct-progress-bar {
+    height: 6px;
+    background: #f1e8e7;
+    margin-bottom: 6px;
+  }
+  .acct-progress-bar span {
+    display: block;
+    height: 100%;
+    background: #d78e8e;
+  }
+  .acct-course-btn {
+    margin-top: auto;
+    padding: 12px 18px;
+    font-size: 12px;
+  }
+
+  .acct-two-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 36px;
+  }
+  .acct-form {
+    display: grid;
+    gap: 14px;
+  }
+  .acct-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #6a6a6a;
+  }
+  .acct-form input {
+    height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #d9cec6;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    background: #fcfbf9;
+    color: #262626;
+  }
+  .acct-form input:focus {
+    outline: none;
+    border-color: #d78e8e;
+    background: #ffffff;
+  }
+  .acct-msg {
+    margin: 2px 0 0;
+    font-size: 13.5px;
+    min-height: 20px;
+  }
+  .acct-msg.is-ok {
+    color: #1e6b3a;
+  }
+  .acct-msg.is-err {
+    color: #b43c3c;
+  }
+
+  .acct-table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid #eee5df;
+  }
+  th {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #8a7f78;
+  }
+
+  @media (max-width: 900px) {
+    .acct-courses-grid,
+    .acct-two-cols {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

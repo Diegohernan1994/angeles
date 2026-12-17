@@ -29,12 +29,12 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
             )}
           </li>
         ))}
-        <li><a href="/mi-aula/">Mi cuenta</a></li>
+        <li><a href="/mi-cuenta/">Mi cuenta</a></li>
       </ul>
     </nav>
 
     <div class="header-actions">
-      <a href="/mi-aula/" class="login-btn">Iniciar sesión</a>
+      <a href="/mi-aula/" class="login-btn" id="header-auth-btn">Iniciar sesión</a>
       <button
         type="button"
         class="menu-toggle"
@@ -68,6 +68,28 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
       });
     });
   }
+
+  // Botón dinámico: "Iniciar sesión" (vuelve a la página actual) -> "Aula" cuando está conectado
+  (function () {
+    const authBtn = document.getElementById('header-auth-btn');
+    if (!authBtn) return;
+
+    const currentPath = window.location.pathname + window.location.search;
+    if (!window.location.pathname.startsWith('/mi-aula')) {
+      authBtn.setAttribute('href', '/mi-aula/?next=' + encodeURIComponent(currentPath));
+    }
+
+    fetch('/api/auth/me/', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.authenticated) {
+          authBtn.textContent = 'Aula';
+          authBtn.setAttribute('href', '/mi-aula/');
+          authBtn.classList.add('is-aula');
+        }
+      })
+      .catch(() => {});
+  })();
 </script>
 
 <style>
@@ -205,9 +227,14 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     white-space: nowrap;
   }
 
-  .login-btn:hover {
+  .login-btn:hover,
+  .login-btn.is-aula {
     background-color: #d88f8f;
     color: #ffffff;
+  }
+  .login-btn.is-aula:hover {
+    background-color: #c87b7b;
+    border-color: #c87b7b;
   }
 
   .menu-toggle {

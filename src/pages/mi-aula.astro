@@ -205,12 +205,23 @@ if (auth) {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'No se pudo completar la operación.');
         if (mode === 'login') {
-          window.location.reload();
+          const nextUrl = new URLSearchParams(window.location.search).get('next') || '';
+          const isSafeNext = nextUrl.startsWith('/') && !nextUrl.startsWith('//') && !nextUrl.startsWith('/mi-aula');
+          if (isSafeNext) {
+            window.location.href = nextUrl;
+          } else {
+            window.location.reload();
+          }
         } else if (mode === 'register') {
           msg.textContent = json.needsConfirmation
             ? '¡Cuenta creada! Revisá tu correo para confirmar el acceso.'
             : '¡Cuenta creada! Ingresando...';
-          if (!json.needsConfirmation) window.location.reload();
+          if (!json.needsConfirmation) {
+            const nextUrl = new URLSearchParams(window.location.search).get('next') || '';
+            const isSafeNext = nextUrl.startsWith('/') && !nextUrl.startsWith('//') && !nextUrl.startsWith('/mi-aula');
+            if (isSafeNext) window.location.href = nextUrl;
+            else window.location.reload();
+          }
         } else {
           msg.textContent = 'Te enviamos un enlace para restablecer tu contraseña.';
         }
