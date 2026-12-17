@@ -1,0 +1,368 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAuthenticatedProfile, isSupabaseConfigured } from '../../lib/supabase';
+
+export const prerender = false;
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+if (configured && (!auth || auth.profile.role !== 'admin')) {
+  return Astro.redirect('/mi-aula/');
+}
+
+let courses: any[] = [];
+let modules: any[] = [];
+let products: any[] = [];
+let enrollments: any[] = [];
+let orders: any[] = [];
+
+if (auth && auth.profile.role === 'admin') {
+  const [cRes, mRes, pRes, eRes, oRes] = await Promise.all([
+    auth.supabase.from('courses').select('id, slug, title').order('created_at', { ascending: true }),
+    auth.supabase.from('modules').select('id, course_id, title, sort_order').order('sort_order', { ascending: true }),
+    auth.supabase.from('products').select('id, title, category, price_ars, price_usd').order('category', { ascending: true }),
+    auth.supabase
+      .from('enrollments')
+      .select('id, status, source, enrolled_at, profiles(email, full_name), courses(title)')
+      .order('enrolled_at', { ascending: false })
+      .limit(50),
+    auth.supabase
+      .from('orders')
+      .select('id, customer_email, customer_name, provider, currency, amount, status, created_at, products(title)')
+      .order('created_at', { ascending: false })
+      .limit(50),
+  ]);
+  courses = cRes.data || [];
+  modules = mRes.data || [];
+  products = pRes.data || [];
+  enrollments = eRes.data || [];
+  orders = oRes.data || [];
+}
+---
+
+<BaseLayout title="Panel Admin — Ángeles Achilles">
+  <section class="admin-wrap">
+    <div class="container">
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow">Administración</span>
+          <h1>Panel de Gestión</h1>
+          <p>Gestioná cursos, clases, precios ARS/USD y matrículas de alumnos sin WordPress.</p>
+        </div>
+        <a href="/mi-aula/" class="btn-angeles btn-angeles--light">Volver a Mi Aula</a>
+      </div>
+
+      {!configured ? (
+        <div class="admin-card">
+          <p>Conectá Supabase en <code>.env</code> y asigná <code>role = 'admin'</code> a tu usuario en <code>public.profiles</code> para usar el panel en vivo.</p>
+        </div>
+      ) : (
+        <div class="admin-stack">
+          <!-- 1. MATRICULAR ALUMNO -->
+          <div class="admin-card">
+            <h2>1. Matricular alumno en un curso</h2>
+            <form class="inline-form" data-admin-action="enroll_student">
+              <input type="email" name="email" required placeholder="Email del alumno registrado" />
+              <select name="courseId" required>
+                {courses.map((c) => <option value={c.id}>{c.title}</option>)}
+              </select>
+              <button type="submit" class="btn-angeles">Matricular</button>
+            </form>
+            <p class="admin-msg" aria-live="polite"></p>
+
+            {enrollments.length > 0 && (
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Alumno</th>
+                      <th>Curso</th>
+                      <th>Origen</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {enrollments.map((e: any) => (
+                      <tr>
+                        <td>{e.profiles?.email || '—'}</td>
+                        <td>{e.courses?.title || '—'}</td>
+                        <td>{e.source}</td>
+                        <td>{e.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <!-- 2. AGREGAR MÓDULO Y CLASE -->
+          <div class="grid-2">
+            <div class="admin-card">
+              <h2>2. Nuevo Módulo (Tema)</h2>
+              <form class="stack-form" data-admin-action="create_module">
+                <label>
+                  Curso
+                  <select name="courseId" required>
+                    {courses.map((c) => <option value={c.id}>{c.title}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Título del módulo
+                  <input type="text" name="title" required placeholder="Ej. Módulo 1: Fundamentos" />
+                </label>
+                <label>
+                  Orden
+                  <input type="number" name="sortOrder" value="1" />
+                </label>
+                <button type="submit" class="btn-angeles">Crear módulo</button>
+                <p class="admin-msg" aria-live="polite"></p>
+              </form>
+            </div>
+
+            <div class="admin-card">
+              <h2>3. Nueva Clase (YouTube + PDF)</h2>
+              <form class="stack-form" data-admin-action="create_lesson">
+                <label>
+                  Curso
+                  <select name="courseId" required>
+                    {courses.map((c) => <option value={c.id}>{c.title}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Módulo
+                  <select name="moduleId" required>
+                    {modules.map((m) => <option value={m.id}>{m.title}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Título de la clase
+                  <input type="text" name="title" required placeholder="Ej. Clase 1: Introducción" />
+                </label>
+                <label>
+                  Enlace de YouTube
+                  <input type="url" name="youtubeUrl" placeholder="https://youtu.be/..." />
+                </label>
+                <label>
+                  Ruta PDF en Storage (opcional)
+                  <input type="text" name="pdfStoragePath" placeholder="radiestesia/guia-pendulo.pdf" />
+                </label>
+                <button type="submit" class="btn-angeles">Guardar clase</button>
+                <p class="admin-msg" aria-live="polite"></p>
+              </form>
+            </div>
+          </div>
+
+          <!-- 3. PRECIOS ARS / USD -->
+          <div class="admin-card">
+            <h2>4. Precios del Catálogo (ARS y USD)</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>ARS</th>
+                    <th>USD</th>
+                    <th>Guardar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((p: any) => (
+                    <tr>
+                      <td>{p.title}</td>
+                      <td>{p.category}</td>
+                      <td><input type="number" class="price-input" data-ars-for={p.id} value={p.price_ars} /></td>
+                      <td><input type="number" class="price-input" data-usd-for={p.id} value={p.price_usd} /></td>
+                      <td>
+                        <button type="button" class="btn-angeles save-price-btn" data-product-id={p.id} style="padding:10px 16px; font-size:12px;">
+                          Guardar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 5. VENTAS RECIENTES (MERCADO PAGO / PAYPAL) -->
+          <div class="admin-card">
+            <h2>5. Ventas recientes (Mercado Pago y PayPal)</h2>
+            {orders.length === 0 ? (
+              <p>Todavía no hay órdenes registradas.</p>
+            ) : (
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Cliente</th>
+                      <th>Producto</th>
+                      <th>Pasarela</th>
+                      <th>Monto</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((o: any) => (
+                      <tr>
+                        <td>{new Date(o.created_at).toLocaleDateString('es-AR')}</td>
+                        <td>{o.customer_name ? `${o.customer_name} (${o.customer_email})` : o.customer_email}</td>
+                        <td>{o.products?.title || '-'}</td>
+                        <td>{o.provider}</td>
+                        <td>{o.currency} {o.amount}</td>
+                        <td>{o.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.querySelectorAll('[data-admin-action]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const action = form.dataset.adminAction;
+      const msg = form.parentElement.querySelector('.admin-msg') || form.querySelector('.admin-msg');
+      const payload = Object.fromEntries(new FormData(form).entries());
+      payload.action = action;
+      if (msg) msg.textContent = 'Guardando...';
+      const res = await fetch('/api/admin/manage/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        if (msg) msg.textContent = '¡Guardado correctamente!';
+        setTimeout(() => window.location.reload(), 600);
+      } else {
+        if (msg) msg.textContent = json.error || 'Error al guardar.';
+      }
+    });
+  });
+
+  document.querySelectorAll('.save-price-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.productId;
+      const priceArs = document.querySelector(`[data-ars-for="${id}"]`)?.value;
+      const priceUsd = document.querySelector(`[data-usd-for="${id}"]`)?.value;
+      btn.textContent = '...';
+      const res = await fetch('/api/admin/manage/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update_price', productId: id, priceArs, priceUsd }),
+      });
+      btn.textContent = res.ok ? '✓ Listo' : 'Error';
+    });
+  });
+</script>
+
+<style>
+  .admin-wrap {
+    padding: 44px 0 80px;
+  }
+  .admin-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .admin-head h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .admin-stack {
+    display: grid;
+    gap: 28px;
+  }
+  .admin-card {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 26px;
+  }
+  .admin-card h2 {
+    margin: 0 0 18px;
+    font-size: 18px;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .inline-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+  }
+  .stack-form {
+    display: grid;
+    gap: 12px;
+  }
+  .stack-form label {
+    display: grid;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #6a6a6a;
+  }
+  .inline-form input,
+  .inline-form select,
+  .stack-form input,
+  .stack-form select,
+  .price-input {
+    height: 42px;
+    padding: 8px 12px;
+    border: 1px solid rgba(193, 140, 140, 0.45);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    background: #ffffff;
+  }
+  .price-input {
+    width: 110px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 18px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f0e8e6;
+  }
+  th {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #6a6a6a;
+    background: #f9f7f4;
+  }
+  .admin-msg {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: #262626;
+    min-height: 20px;
+  }
+  @media (max-width: 820px) {
+    .inline-form {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

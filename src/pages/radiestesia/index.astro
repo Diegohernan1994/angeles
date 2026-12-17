@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import landing from '../../data/landings/radiestesia.json';
+---
+
+<BaseLayout title={landing.title} description={landing.description}>
+  <Fragment set:html={landing.links} />
+  <style is:inline set:html={landing.css}></style>
+  <div class="landing-scope">
+    <Fragment set:html={landing.body} />
+  </div>
+</BaseLayout>

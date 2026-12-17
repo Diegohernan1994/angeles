@@ -1,0 +1,195 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../../data/navigation';
+import { createSupabaseAdminClient, isSupabaseConfigured } from '../../lib/supabase';
+import { getMercadoPagoPayment, isMercadoPagoConfigured } from '../../lib/payments';
+import { fulfillPaidOrder } from '../../lib/fulfillment';
+
+export const prerender = false;
+
+const provider = Astro.url.searchParams.get('provider') || '';
+const orderId = Astro.url.searchParams.get('order_id') || '';
+const paymentId =
+  Astro.url.searchParams.get('payment_id') ||
+  Astro.url.searchParams.get('collection_id') ||
+  '';
+let status = (Astro.url.searchParams.get('status') || Astro.url.searchParams.get('collection_status') || 'pending').toLowerCase();
+
+let order: any = null;
+
+if (orderId && isSupabaseConfigured()) {
+  try {
+    // If returning from Mercado Pago with a payment_id, verify directly with MP API and fulfill immediately
+    if (provider === 'mercadopago' && paymentId && isMercadoPagoConfigured()) {
+      const mpPayment = await getMercadoPagoPayment(paymentId);
+      const mpStatus = String(mpPayment?.status || '').toLowerCase();
+      if (mpStatus === 'approved' && String(mpPayment?.external_reference || '') === orderId) {
+        await fulfillPaidOrder({
+          orderId,
+          providerPaymentId: String(mpPayment.id),
+          siteUrl: Astro.url.origin,
+          extraMetadata: { mp_status: mpStatus, verified_on_return: true },
+        });
+        status = 'approved';
+      } else if (mpStatus === 'in_process' || mpStatus === 'pending') {
+        status = 'pending';
+      } else if (mpStatus === 'rejected' || mpStatus === 'cancelled') {
+        status = 'failure';
+      }
+    }
+
+    const admin = createSupabaseAdminClient();
+    const { data } = await admin
+      .from('orders')
+      .select('id, status, currency, amount, customer_email, products (slug, title, category)')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (data) {
+      order = data;
+      if (data.status === 'paid') status = 'approved';
+      else if (data.status === 'failed') status = 'failure';
+    }
+  } catch {
+    // Fallback to query status
+  }
+}
+
+const isApproved = status === 'approved' || status === 'paid';
+const isPending = status === 'pending' || status === 'in_process';
+const product = order?.products;
+---
+
+<BaseLayout
+  title={
+    isApproved
+      ? '¡Pago confirmado! — Ángeles Achilles'
+      : isPending
+        ? 'Pago en proceso — Ángeles Achilles'
+        : 'Pago no completado — Ángeles Achilles'
+  }
+>
+  <section class="res-wrap">
+    <div class="container">
+      <div class="res-card">
+        {isApproved ? (
+          <>
+            <span class="res-badge res-badge--ok">Pago confirmado</span>
+            <h1>¡Gracias por tu compra!</h1>
+            {product && (
+              <p class="res-product">
+                Confirmamos tu pedido de <strong>{product.title}</strong>.
+              </p>
+            )}
+            <p>
+              Enviamos el comprobante y las instrucciones de acceso a{' '}
+              <strong>{order?.customer_email || 'tu correo electrónico'}</strong>.
+            </p>
+
+            {product?.category === 'curso' && (
+              <div class="res-actions">
+                <a href="/mi-aula/" class="btn-angeles">Entrar a Mi Aula</a>
+              </div>
+            )}
+
+            {product?.category === 'ebook' && (
+              <div class="res-actions">
+                <a href="/mis-cursos/" class="btn-angeles">Seguir explorando cursos</a>
+              </div>
+            )}
+
+            {product?.category === 'asesoria' && (
+              <div class="res-actions">
+                <a href={SITE_CONFIG.whatsapp} target="_blank" rel="noopener" class="btn-angeles">
+                  Coordinar horario por WhatsApp
+                </a>
+              </div>
+            )}
+
+            {!product && (
+              <div class="res-actions">
+                <a href="/mi-aula/" class="btn-angeles">Ir a Mi Aula</a>
+              </div>
+            )}
+          </>
+        ) : isPending ? (
+          <>
+            <span class="res-badge res-badge--warn">Pago pendiente</span>
+            <h1>Estamos esperando la acreditación</h1>
+            <p>
+              Si elegiste transferencia o pago en efectivo, apenas se acredite activaremos tu acceso y te enviaremos un email automático a{' '}
+              <strong>{order?.customer_email || 'tu correo'}</strong>.
+            </p>
+            <div class="res-actions">
+              <a href="/mis-cursos/" class="btn-angeles">Volver al catálogo</a>
+            </div>
+          </>
+        ) : (
+          <>
+            <span class="res-badge res-badge--err">Pago no completado</span>
+            <h1>No se pudo procesar el pago</h1>
+            <p>
+              La operación fue cancelada o rechazada. No se realizó ningún cargo y podés volver a intentarlo cuando quieras.
+            </p>
+            <div class="res-actions">
+              <a
+                href={product?.slug ? `/checkout/${product.slug}/` : '/mis-cursos/'}
+                class="btn-angeles"
+              >
+                Intentar nuevamente
+              </a>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .res-wrap {
+    padding: 72px 0 96px;
+  }
+  .res-card {
+    max-width: 620px;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    padding: 44px 36px;
+    text-align: center;
+  }
+  .res-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    margin-bottom: 18px;
+  }
+  .res-badge--ok {
+    background: #e6f4ea;
+    color: #1e6b3a;
+  }
+  .res-badge--warn {
+    background: #fef4e0;
+    color: #8a5a00;
+  }
+  .res-badge--err {
+    background: #fbe9e9;
+    color: #9e2a2a;
+  }
+  .res-card h1 {
+    margin: 0 0 14px;
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 500;
+    color: #262626;
+  }
+  .res-product {
+    font-size: 16px;
+    color: #262626;
+  }
+  .res-actions {
+    margin-top: 28px;
+  }
+</style>

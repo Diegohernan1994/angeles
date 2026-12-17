@@ -1,0 +1,453 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/navigation';
+
+const beneficios = [
+  'Conocimiento de la historia de casa',
+  'Analizar la forma de tu casa',
+  'Ver los dolores de tu casa',
+  'Áreas fuertes y áreas débiles',
+  'Orientación de la puerta de tu hogar',
+  'Planificación necesaria para sanar tu hogar',
+];
+
+const requisitos = [
+  { strong: 'Enviar el plano de tu hogar', rest: 'donde figure el norte.' },
+  { strong: 'Puntos claves de los desafíos', rest: 'que estás viviendo en tu casa y en tu vida personal.' },
+  { strong: '2 horas de disponibilidad', rest: 'en un ambiente relajado sin interrupciones para que puedas conectar con la energía de tu refugio.' },
+  { strong: 'Buena conexión a internet.', rest: '' },
+  { strong: 'Bolígrafo y anotador', rest: 'para tomar notas.' },
+];
+
+const paymentLogos = [
+  'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/2.png',
+  'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/3.png',
+  'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/4.png',
+  'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/5.png',
+  'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/6.png',
+];
+---
+
+<BaseLayout
+  title="Asesoría Personalizada: Hablemos de Tu Hogar — Ángeles Achilles"
+  description="Reunión de 2 horas uno a uno donde descubrirás la potencialidad de tu casa con técnicas de Feng Shui y mapa Bagua."
+>
+  <!-- 1. HERO ASESORÍA -->
+  <section class="ap-hero">
+    <div class="container ap-hero-grid">
+      <div class="ap-hero-copy">
+        <h1>Asesoría Personalizada:<br />Hablemos de Tu Hogar</h1>
+        <span class="ap-rule"></span>
+        <p>Se trata de una reunión de 2 horas, uno a uno <strong>donde descubrirás la potencialidad de tu casa.</strong></p>
+        <p>Es una puerta de entrada para ser consciente de la <strong>energía y el equilibrio que puedes conseguir en tu hogar.</strong></p>
+        <p>Imagina una versión de tu casa en su máxima expresión.</p>
+        <p class="ap-highlight">En esta consulta podrás entender el potencial y la magia que hay en tu hogar.</p>
+        <a href="#reservar" class="btn-angeles">Reserva tu sesión</a>
+      </div>
+      <div class="ap-hero-photo">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2026/06/Angeles.png"
+          alt="Ángeles Achilles — Asesoría Personalizada"
+          loading="eager"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 3 PILARES -->
+  <section class="ap-pillars">
+    <div class="container ap-pillars-grid">
+      <div class="ap-pillar">
+        <h3>Conociendo tu hogar</h3>
+        <p>Aprende sobre la energía y el equilibrio que puedes lograr.</p>
+      </div>
+      <div class="ap-pillar">
+        <h3>Técnicas de Feng Shui</h3>
+        <p>Potencia todas las áreas de tu vida con el mapa Bagua.</p>
+      </div>
+      <div class="ap-pillar">
+        <h3>Asesoría Personalizada</h3>
+        <p>Consejos y desarrollos específicos para tu hogar.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. SOBRE LA ASESORÍA + BENEFICIOS + REQUISITOS -->
+  <section class="ap-details">
+    <div class="container">
+      <div class="ap-intro-box">
+        <h2>Sobre la Asesoría</h2>
+        <p>
+          <strong>Conociendo tu hogar:</strong> Es una puerta de entrada para ser consciente de la energía y el equilibrio que puedes conseguir en tu hogar. Hablaremos sobre técnicas efectivas del Feng Shui y cómo potenciar energéticamente todas las áreas de tu vida conociendo el mapa Bagua o Pakua de tu casa.
+        </p>
+        <p>
+          En este espacio de dos horas te ayudaré a <strong>conocer, desarrollar y aconsejarte sobre la implementación del Feng Shui</strong> para lo que necesites.
+        </p>
+      </div>
+
+      <div class="ap-two-cols">
+        <div class="ap-card">
+          <h3>Beneficios de la Asesoría</h3>
+          <ul class="ap-list">
+            {beneficios.map((item) => (
+              <li><span class="ap-check" aria-hidden="true">✓</span> {item}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="ap-card">
+          <h3>Requisitos previos a la reunión:</h3>
+          <ul class="ap-list">
+            {requisitos.map((req) => (
+              <li>
+                <span class="ap-check" aria-hidden="true">✓</span>
+                <span><strong>{req.strong}</strong> {req.rest}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div class="text-center" style="margin-top:34px;">
+        <a
+          href={`${SITE_CONFIG.whatsappUrl}?text=Hola%20%C3%81ngeles,%20quiero%20agendar%20una%20Asesor%C3%ADa%20Personalizada`}
+          target="_blank"
+          rel="noopener"
+          class="btn-angeles"
+        >
+          ¿Agendamos una cita?
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SOBRE ÁNGELES ACHILLES -->
+  <section class="ap-about">
+    <div class="container ap-about-grid">
+      <div class="ap-about-photo">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/Angeles-Achilles-foto-e1723051533241.png"
+          alt="Ángeles Achilles Consultora de Feng Shui"
+          loading="lazy"
+        />
+      </div>
+      <div class="ap-about-copy">
+        <h3>Sobre Ángeles Achilles</h3>
+        <p>
+          Soy <strong>Ángeles Achilles, Consultora de Feng Shui,</strong> terapeuta del hogar y sanadora de espacios, bajando la energía del cielo a la tierra y conjugando con el interiorismo, sanando de adentro hacia afuera.
+        </p>
+        <p>
+          Con la intención de compartir el bienestar que he comprobado en mi propia vida y hacer posible que esta filosofía milenaria llegue a vos y no sea una joya reservada para unos pocos.
+        </p>
+        <a
+          href={`${SITE_CONFIG.whatsappUrl}?text=Hola%20%C3%81ngeles,%20tengo%20una%20consulta%20sobre%20la%20Asesor%C3%ADa%20Personalizada`}
+          target="_blank"
+          rel="noopener"
+          class="btn-angeles"
+        >
+          ¿Hablemos?
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. INVERSIÓN Y MÉTODOS DE PAGO -->
+  <section id="reservar" class="ap-pricing">
+    <div class="container ap-pricing-inner">
+      <h4>Empecemos a trabajar en tu bienestar y en el de tu hogar</h4>
+      <div class="ap-price-cards">
+        <div class="ap-price-box">
+          <span class="ap-flag">🇺🇸 Exterior</span>
+          <strong>Valor: USD 130</strong>
+          <a
+            href={`${SITE_CONFIG.whatsappUrl}?text=Hola%20%C3%81ngeles,%20quiero%20reservar%20la%20Asesor%C3%ADa%20Personalizada%20(USD%20130)`}
+            target="_blank"
+            rel="noopener"
+            class="btn-angeles"
+          >
+            Reservar en USD
+          </a>
+        </div>
+        <div class="ap-price-box">
+          <span class="ap-flag">🇦🇷 Argentina (precio especial)</span>
+          <strong>$130.000 ARS</strong>
+          <a
+            href={`${SITE_CONFIG.whatsappUrl}?text=Hola%20%C3%81ngeles,%20quiero%20reservar%20la%20Asesor%C3%ADa%20Personalizada%20($130.000%20ARS)`}
+            target="_blank"
+            rel="noopener"
+            class="btn-angeles"
+          >
+            Reservar en ARS
+          </a>
+        </div>
+      </div>
+
+      <div class="ap-payments">
+        <h5>Métodos de pago</h5>
+        <div class="ap-pay-logos">
+          {paymentLogos.map((src, i) => (
+            <img src={src} alt={`Método de pago ${i + 1}`} loading="lazy" />
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ap-hero {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles-Achilles-espacio-Feng-Shui-fondo-1.jpg?fit=1920%2C900&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(50px, 6vw, 84px) 0;
+  }
+  .ap-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.72);
+  }
+  .ap-hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .ap-hero-copy h1 {
+    margin: 0 0 16px;
+    font-family: var(--font-sans);
+    font-size: clamp(24px, 2.8vw, 32px);
+    font-weight: 400;
+    line-height: 1.28;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .ap-rule {
+    display: block;
+    width: 110px;
+    height: 1px;
+    background: #d78e8e;
+    margin-bottom: 20px;
+  }
+  .ap-hero-copy p {
+    margin: 0 0 14px;
+    color: #6a6a6a;
+  }
+  .ap-highlight {
+    font-size: 17px;
+    font-style: italic;
+    font-weight: 600;
+    color: #ca7d9e !important;
+    margin-bottom: 24px !important;
+  }
+  .ap-hero-photo {
+    display: flex;
+    justify-content: center;
+  }
+  .ap-hero-photo img {
+    max-height: 500px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .ap-pillars {
+    background: #f2e8e7;
+    padding: 44px 0;
+  }
+  .ap-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    text-align: center;
+  }
+  .ap-pillar {
+    background: #ffffff;
+    padding: 28px 22px;
+    border-top: 3px solid #d78e8e;
+  }
+  .ap-pillar h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .ap-pillar p {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .ap-details {
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/fondo1-scaled.jpg?fit=2560%2C1811&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(54px, 6vw, 84px) 0;
+  }
+  .ap-intro-box {
+    max-width: 820px;
+    margin: 0 auto 42px;
+    text-align: center;
+  }
+  .ap-intro-box h2 {
+    margin: 0 0 16px;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .ap-two-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  .ap-card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #eadede;
+    padding: 32px 28px;
+  }
+  .ap-card h3 {
+    margin: 0 0 18px;
+    font-size: 20px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .ap-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .ap-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #6a6a6a;
+  }
+  .ap-check {
+    color: #c97e9f;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .ap-about {
+    background: #f4f1eb;
+    padding: clamp(50px, 6vw, 80px) 0;
+  }
+  .ap-about-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .ap-about-photo {
+    display: flex;
+    justify-content: center;
+  }
+  .ap-about-photo img {
+    max-height: 460px;
+    width: auto;
+    object-fit: contain;
+  }
+  .ap-about-copy h3 {
+    margin: 0 0 18px;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .ap-about-copy p {
+    margin: 0 0 18px;
+  }
+
+  .ap-pricing {
+    position: relative;
+    background-color: #d78e8e;
+    padding: clamp(54px, 6vw, 80px) 0;
+    text-align: center;
+    color: #ffffff;
+  }
+  .ap-pricing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/flores-sakura-scaled.jpg?fit=2560%2C1709&ssl=1');
+    background-size: cover;
+    opacity: 0.14;
+    pointer-events: none;
+  }
+  .ap-pricing-inner {
+    position: relative;
+    z-index: 1;
+  }
+  .ap-pricing h4 {
+    margin: 0 0 30px;
+    font-size: clamp(20px, 2.4vw, 28px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+  .ap-price-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 360px));
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 36px;
+  }
+  .ap-price-box {
+    background: #f4f1eb;
+    color: #262626;
+    padding: 30px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .ap-flag {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #c97e9f;
+  }
+  .ap-price-box strong {
+    font-size: 26px;
+    color: #262626;
+  }
+  .ap-payments h5 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #ffffff;
+  }
+  .ap-pay-logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+  }
+  .ap-pay-logos img {
+    height: 44px;
+    width: auto;
+    background: #ffffff;
+    padding: 6px 12px;
+    border-radius: 4px;
+    object-fit: contain;
+  }
+
+  @media (max-width: 900px) {
+    .ap-hero-grid,
+    .ap-pillars-grid,
+    .ap-two-cols,
+    .ap-about-grid,
+    .ap-price-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

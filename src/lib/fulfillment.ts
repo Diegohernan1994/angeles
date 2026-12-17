@@ -1,0 +1,193 @@
+import { createSupabaseAdminClient } from './supabase';
+import {
+  buildAsesoriaConfirmationEmail,
+  buildCourseWelcomeEmail,
+  buildEbookDeliveryEmail,
+  getSiteUrl,
+  sendEmail,
+} from './email';
+import { SITE_CONFIG } from '../data/navigation';
+
+export interface FulfillResult {
+  alreadyPaid: boolean;
+  orderId: string;
+  category?: string;
+  enrolled?: boolean;
+  emailSent?: boolean;
+}
+
+/**
+ * Idempotent fulfillment of a paid order:
+ * - Marks `public.orders` as `paid`
+ * - Course: ensures user account exists, enrolls in `public.enrollments`, emails welcome + password link if new
+ * - E-book: generates 7-day signed URL(s) from private `ebooks-files` bucket and emails download links
+ * - Asesoría: emails booking confirmation with WhatsApp coordination link
+ */
+export async function fulfillPaidOrder(params: {
+  orderId: string;
+  providerPaymentId: string;
+  siteUrl?: string;
+  extraMetadata?: Record<string, any>;
+}): Promise<FulfillResult> {
+  const admin = createSupabaseAdminClient();
+  const siteUrl = getSiteUrl(params.siteUrl);
+
+  const { data: order, error: orderErr } = await admin
+    .from('orders')
+    .select('*, products (*)')
+    .eq('id', params.orderId)
+    .single();
+
+  if (orderErr || !order) {
+    throw new Error(`Orden no encontrada: ${params.orderId}`);
+  }
+
+  if (order.status === 'paid') {
+    return { alreadyPaid: true, orderId: order.id, category: order.products?.category };
+  }
+
+  const product = order.products;
+  const cleanEmail = String(order.customer_email || '').trim().toLowerCase();
+  const customerName = String(order.customer_name || '').trim();
+
+  let userId: string | null = order.user_id || null;
+  let setupPasswordUrl: string | null = null;
+  let enrolled = false;
+
+  // 1. Course enrollment flow
+  if (product?.category === 'curso') {
+    if (!userId && cleanEmail) {
+      const { data: existingProfile } = await admin
+        .from('profiles')
+        .select('id')
+        .eq('email', cleanEmail)
+        .maybeSingle();
+
+      if (existingProfile?.id) {
+        userId = existingProfile.id;
+      } else {
+        const { data: created, error: createErr } = await admin.auth.admin.createUser({
+          email: cleanEmail,
+          email_confirm: true,
+          user_metadata: { full_name: customerName },
+        });
+        if (!createErr && created?.user?.id) {
+          userId = created.user.id;
+          const { data: linkData } = await admin.auth.admin.generateLink({
+            type: 'recovery',
+            email: cleanEmail,
+            options: { redirectTo: `${siteUrl}/mi-aula/` },
+          });
+          setupPasswordUrl = linkData?.properties?.action_link || null;
+        }
+      }
+    }
+
+    if (userId) {
+      const { data: course } = await admin
+        .from('courses')
+        .select('id')
+        .or(`product_id.eq.${product.id},slug.eq.${product.slug}`)
+        .maybeSingle();
+
+      if (course?.id) {
+        const { error: enrollErr } = await admin.from('enrollments').upsert(
+          {
+            user_id: userId,
+            course_id: course.id,
+            status: 'active',
+            source: order.provider === 'paypal' ? 'paypal' : 'mercadopago',
+          },
+          { onConflict: 'user_id,course_id' }
+        );
+        if (!enrollErr) enrolled = true;
+      }
+    }
+  }
+
+  // 2. Mark order as paid
+  const nextMetadata = {
+    ...(order.metadata || {}),
+    ...(params.extraMetadata || {}),
+    fulfilled_at: new Date().toISOString(),
+  };
+
+  await admin
+    .from('orders')
+    .update({
+      status: 'paid',
+      provider_payment_id: params.providerPaymentId,
+      user_id: userId,
+      metadata: nextMetadata,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', order.id);
+
+  // 3. Send transactional email via Resend
+  let emailSent = false;
+  if (cleanEmail && product) {
+    if (product.category === 'curso') {
+      const msg = buildCourseWelcomeEmail({
+        customerName,
+        productTitle: product.title,
+        aulaUrl: `${siteUrl}/mi-aula/`,
+        setupPasswordUrl,
+      });
+      const res = await sendEmail({ to: cleanEmail, ...msg });
+      emailSent = res.sent;
+    } else if (product.category === 'ebook') {
+      const downloadLinks: Array<{ label: string; url: string }> = [];
+      const rawPaths = String(product.ebook_storage_path || '')
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+
+      for (const path of rawPaths) {
+        const { data: signed } = await admin.storage
+          .from('ebooks-files')
+          .createSignedUrl(path, 60 * 60 * 24 * 7); // 7 days
+        if (signed?.signedUrl) {
+          const filename = path.split('/').pop() || product.title;
+          downloadLinks.push({ label: filename, url: signed.signedUrl });
+        }
+      }
+
+      const msg = buildEbookDeliveryEmail({
+        customerName,
+        productTitle: product.title,
+        downloadLinks,
+      });
+      const res = await sendEmail({ to: cleanEmail, ...msg });
+      emailSent = res.sent;
+    } else if (product.category === 'asesoria') {
+      const msg = buildAsesoriaConfirmationEmail({
+        customerName,
+        productTitle: product.title,
+        whatsappUrl: SITE_CONFIG.whatsapp,
+      });
+      const res = await sendEmail({ to: cleanEmail, ...msg });
+      emailSent = res.sent;
+    }
+  }
+
+  // 4. Optional admin sale notification
+  const adminNotify = import.meta.env.ADMIN_NOTIFICATION_EMAIL?.trim();
+  if (adminNotify && product) {
+    await sendEmail({
+      to: adminNotify,
+      subject: `Nueva venta (${order.currency} ${order.amount}): ${product.title}`,
+      html: `<p><strong>Producto:</strong> ${product.title}</p>
+             <p><strong>Cliente:</strong> ${customerName || '-'} (${cleanEmail})</p>
+             <p><strong>Pasarela:</strong> ${order.provider} · <strong>Monto:</strong> ${order.currency} ${order.amount}</p>
+             <p><strong>ID Pago:</strong> ${params.providerPaymentId}</p>`,
+    });
+  }
+
+  return {
+    alreadyPaid: false,
+    orderId: order.id,
+    category: product?.category,
+    enrolled,
+    emailSent,
+  };
+}

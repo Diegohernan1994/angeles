@@ -1,0 +1,182 @@
+:root {
+  --bg-cream: #f4f1eb;
+  --bg-header: #f7f6f1;
+  --bg-paper: #ffffff;
+  --bg-blush: #f1e8e7;
+  --bg-blush-soft: #f1e0de;
+  --accent-rose: #d78e8e;
+  --accent-rose-alt: #d88f8f;
+  --accent-rose-deep: #d58a8a;
+  --accent-mauve: #c97e9f;
+  --accent-mauve-alt: #ca7d9e;
+  --accent-taupe: #af9888;
+  --text-dark: #262626;
+  --text-body: #6a6a6a;
+  --border-header: #eaeaea;
+  --font-sans: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-quote: 'Quicksand', sans-serif;
+  --font-serif: 'Merriweather', Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 28px;
+  letter-spacing: 0.15px;
+  color: var(--text-body);
+  background-color: var(--bg-cream);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.container {
+  width: min(1200px, 92%);
+  margin-inline: auto;
+}
+
+/* Botón estándar exacto del sitio (cuadrado, rosa viejo, uppercase) */
+.btn-angeles {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 18px 34px;
+  border-radius: 0;
+  background-color: var(--accent-rose);
+  color: var(--bg-cream);
+  border: 1px solid #ffffff;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  text-align: center;
+}
+
+.btn-angeles:hover {
+  background-color: var(--bg-cream);
+  color: var(--accent-rose);
+  border-color: var(--accent-rose);
+}
+
+.btn-angeles--light {
+  background-color: var(--bg-cream);
+  color: var(--accent-rose);
+  border: 1px solid rgba(215, 142, 142, 0.45);
+}
+
+.btn-angeles--light:hover {
+  background-color: #ffffff;
+  color: var(--text-dark);
+  border-color: var(--accent-rose);
+}
+
+/* Clases utilitarias para páginas internas */
+.section {
+  padding: clamp(50px, 6vw, 84px) 0;
+}
+.section--white {
+  background: #ffffff;
+}
+.section--sand {
+  background: var(--bg-blush);
+}
+.eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-rose);
+  margin-bottom: 10px;
+}
+.lead {
+  font-size: 1.05rem;
+  color: var(--text-dark);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 30px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  border: 1px solid var(--accent-rose);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.btn--primary {
+  background: var(--accent-rose);
+  color: #ffffff;
+}
+.btn--primary:hover {
+  background: var(--bg-cream);
+  color: var(--accent-rose);
+}
+.btn--outline {
+  background: transparent;
+  color: var(--accent-rose);
+}
+.btn--outline:hover {
+  background: var(--accent-rose);
+  color: #ffffff;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+.card {
+  background: #ffffff;
+  border: 1px solid #eae6dd;
+  padding: 28px;
+}
+.text-center {
+  text-align: center;
+}
+.max-w-720 {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+@media (max-width: 960px) {
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

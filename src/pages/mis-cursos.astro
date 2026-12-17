@@ -1,0 +1,271 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRODUCTS, formatARS, formatUSD } from '../data/catalog';
+
+const cursos = PRODUCTS.filter((p) => p.category === 'curso');
+const asesorias = PRODUCTS.filter((p) => p.category === 'asesoria');
+const ebooks = PRODUCTS.filter((p) => p.category === 'ebook');
+---
+
+<BaseLayout
+  title="Mis Cursos — Ángeles Achilles"
+  description="Catálogo completo de cursos online de Feng Shui y Radiestesia, asesorías personalizadas 1:1 y e-books descargables."
+>
+  <section class="mc-banner">
+    <div class="container mc-banner-inner">
+      <h1>Cursos, Asesorías y E-books</h1>
+      <p>Elegí tu moneda según tu país: Argentina (ARS) o Exterior (USD).</p>
+      <div class="currency-switch" role="group" aria-label="Selector de moneda">
+        <button type="button" class="curr-btn is-active" data-currency="ARS">🇦🇷 ARS</button>
+        <button type="button" class="curr-btn" data-currency="USD">🌎 USD</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="cat-title">Cursos Online</h2>
+      <div class="grid-3">
+        {cursos.map((p) => (
+          <article class="prod-card">
+            <div class="prod-img-wrap">
+              <img src={p.image} alt={p.title} class="prod-img" loading="eager" />
+            </div>
+            <div class="prod-body">
+              {p.badge && <span class="badge">{p.badge}</span>}
+              <h3>{p.title}</h3>
+              <p>{p.shortDescription}</p>
+              <div class="prod-footer">
+                <strong class="price" data-ars={formatARS(p.priceARS)} data-usd={formatUSD(p.priceUSD)}>
+                  {formatARS(p.priceARS)}
+                </strong>
+                <div class="prod-actions">
+                  <a href={p.landingUrl} class="prod-link">Ver más</a>
+                  <a href={`/checkout/${p.slug}/`} data-checkout-base={`/checkout/${p.slug}/`} class="btn-angeles prod-btn">Comprar</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <h2 class="cat-title">Asesorías 1:1</h2>
+      <div class="grid-2">
+        {asesorias.map((p) => (
+          <article class="prod-card">
+            <div class="prod-img-wrap">
+              <img src={p.image} alt={p.title} class="prod-img" loading="lazy" />
+            </div>
+            <div class="prod-body">
+              {p.badge && <span class="badge">{p.badge}</span>}
+              <h3>{p.title}</h3>
+              <p>{p.shortDescription}</p>
+              <div class="prod-footer">
+                <strong class="price" data-ars={formatARS(p.priceARS)} data-usd={formatUSD(p.priceUSD)}>
+                  {formatARS(p.priceARS)}
+                </strong>
+                <div class="prod-actions">
+                  <a href={p.landingUrl} class="prod-link">Ver más</a>
+                  <a href={`/checkout/${p.slug}/`} data-checkout-base={`/checkout/${p.slug}/`} class="btn-angeles prod-btn">Comprar</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <h2 class="cat-title">E-books</h2>
+      <div class="grid-3">
+        {ebooks.map((p) => (
+          <article class="prod-card">
+            <div class="prod-img-wrap prod-img-wrap--ebook">
+              <img src={p.image} alt={p.title} class="prod-img prod-img--contain" loading="lazy" />
+            </div>
+            <div class="prod-body">
+              {p.badge && <span class="badge">{p.badge}</span>}
+              <h3>{p.title}</h3>
+              <p>{p.shortDescription}</p>
+              <div class="prod-footer">
+                <div>
+                  {p.regularPriceARS && <s class="old-price">{formatARS(p.regularPriceARS)}</s>}
+                  <strong class="price" data-ars={formatARS(p.priceARS)} data-usd={formatUSD(p.priceUSD)}>
+                    {formatARS(p.priceARS)}
+                  </strong>
+                </div>
+                <div class="prod-actions">
+                  <a href={p.landingUrl} class="prod-link">Ver más</a>
+                  <a href={`/checkout/${p.slug}/`} data-checkout-base={`/checkout/${p.slug}/`} class="btn-angeles prod-btn">Comprar</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  const buttons = document.querySelectorAll('.curr-btn');
+  const prices = document.querySelectorAll('.price');
+  const checkoutLinks = document.querySelectorAll('[data-checkout-base]');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const curr = btn.dataset.currency;
+      buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      prices.forEach((el) => {
+        el.textContent = curr === 'USD' ? el.dataset.usd : el.dataset.ars;
+      });
+      checkoutLinks.forEach((a) => {
+        a.href = `${a.dataset.checkoutBase}?currency=${curr}`;
+      });
+    });
+  });
+</script>
+
+<style>
+  .mc-banner {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/flores-sakura-scaled.jpg?fit=2560%2C1709&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: 54px 0;
+    text-align: center;
+  }
+  .mc-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(244, 241, 235, 0.84);
+  }
+  .mc-banner-inner {
+    position: relative;
+    z-index: 1;
+  }
+  .mc-banner h1 {
+    margin: 0 0 10px;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-banner p {
+    margin: 0 0 20px;
+  }
+
+  .currency-switch {
+    display: inline-flex;
+    background: #ffffff;
+    border: 1px solid #d78e8e;
+    padding: 4px;
+  }
+  .curr-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 18px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #6a6a6a;
+  }
+  .curr-btn.is-active {
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  .prod-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .prod-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: #8a7f78;
+    text-decoration: underline;
+  }
+
+  .cat-title {
+    margin: 42px 0 22px;
+    font-size: 24px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+    border-bottom: 1px solid #e5d8d8;
+    padding-bottom: 10px;
+  }
+
+  .prod-card {
+    background: #ffffff;
+    border: 1px solid #eae2df;
+    display: flex;
+    flex-direction: column;
+  }
+  .prod-img-wrap {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #f1e8e7;
+  }
+  .prod-img-wrap--ebook {
+    background: #faf7f4;
+    padding: 16px;
+  }
+  .prod-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .prod-img--contain {
+    object-fit: contain;
+  }
+  .prod-body {
+    padding: 22px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .prod-body h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #262626;
+  }
+  .prod-body p {
+    margin: 0 0 12px;
+    font-size: 14.5px;
+    line-height: 24px;
+  }
+  .badge {
+    align-self: flex-start;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: #f1e8e7;
+    color: #c97e9f;
+    padding: 4px 10px;
+  }
+  .prod-footer {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid #f0e8e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .old-price {
+    display: block;
+    font-size: 12.5px;
+    color: #999;
+  }
+  .price {
+    font-size: 19px;
+    color: #262626;
+  }
+  .prod-btn {
+    padding: 12px 18px;
+    font-size: 12px;
+  }
+</style>

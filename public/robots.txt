@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /mi-aula/
+
+Sitemap: https://angelesachilles.com.ar/sitemap-index.xml

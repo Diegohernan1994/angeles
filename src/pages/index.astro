@@ -1,0 +1,1230 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/navigation';
+
+const servicios = [
+  {
+    id: 'estudio-integral',
+    icon: 'yinyang',
+    title: 'Estudio Integral de Feng Shui',
+    slides: [
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1161177015-scaled.jpg?fit=600%2C400&ssl=1',
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1273168607-scaled.jpg?fit=600%2C400&ssl=1',
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1310263880-scaled.jpg?fit=600%2C400&ssl=1',
+    ],
+    htmlCopy:
+      'Si ya estás viviendo en tu casa o tenés un negocio u oficina en donde desees aplicar Feng Shui, te puedo ayudar con mi <strong>servicio de Estudio Integral de Feng Shui</strong> para analizar el plano del espacio que estés habitando y de esta manera ordenar, equilibrar, curar y activar cada área del P’akua.',
+    ctaLabel: 'Quiero aplicar Feng Shui',
+    ctaHref: '/estudio-integral-de-feng-shui/',
+  },
+  {
+    id: 'diseno-interiores',
+    icon: 'window',
+    title: 'Diseño de interiores y decoración con feng shui',
+    slides: [
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1150545984-scaled.jpg?fit=600%2C400&ssl=1',
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1157525883-scaled.jpg?fit=600%2C400&ssl=1',
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1393537665-scaled.jpg?fit=600%2C400&ssl=1',
+    ],
+    htmlCopy:
+      'Si te encontrás en una etapa más temprana en la cual estás construyendo tu espacio o ya finalizaste la construcción del mismo, te puedo ayudar con mi <strong>servicio de diseño de interiores y decoración</strong> de tu casa en el estilo que más te guste con Feng Shui, para de esta manera gozar del bienestar en tu vida desde el primer instante.',
+    ctaLabel: 'Quiero diseñar con Feng Shui',
+    ctaHref: '#contacto',
+  },
+  {
+    id: 'anteproyecto',
+    icon: 'home-sun',
+    title: 'Anteproyecto con Feng shui y disciplinas holísticas',
+    slides: [
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1338567665-scaled.jpg?fit=600%2C400&ssl=1',
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1386179485-scaled.jpg?fit=600%2C400&ssl=1',
+      'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/iStock-1502101902-scaled.jpg?fit=600%2C400&ssl=1',
+    ],
+    htmlCopy:
+      'Si estás en la búsqueda del lote perfecto para tu próximo proyecto, ya sea vivienda u oficina, te puedo ayudar con el <strong>servicio de anteproyecto con Feng shui y disciplinas holísticas</strong> para hacer la mejor elección.',
+    ctaLabel: 'Quiero mi proyecto con Feng Shui',
+    ctaHref: '#contacto',
+  },
+];
+
+const testimonios = [
+  {
+    name: 'Silvia Espeche — Asesoría',
+    image: 'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2026/02/Angeles-testimonios-1.webp?fit=1200%2C800&ssl=1',
+  },
+  {
+    name: 'Margarita Celedonio — Asesoría',
+    image: 'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2026/02/Angeles-testimonios-2.webp?fit=1200%2C800&ssl=1',
+  },
+  {
+    name: 'Mónica Felipe — Estudio integral',
+    image: 'https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2026/02/Angeles-testimonios-3.webp?fit=1200%2C800&ssl=1',
+  },
+];
+---
+
+<BaseLayout
+  title="Angeles Achilles — Feng Shui, Interiorismo y Armonización de Espacios"
+  description="Conecta, armoniza y potencia tu espacio y tu vida con Feng Shui. Cursos online, asesorías personalizadas y estudio integral de Feng Shui."
+>
+  <!-- 1. HERO SAKURA (Réplica 100% Slider Revolution) -->
+  <section class="hero-sakura">
+    <div class="hero-sakura__inner">
+      <div class="hero-quote-rotator" aria-live="polite">
+        <p class="hero-quote is-active">
+          “Que cada pétalo de sakura que el viento (feng) se lleva, lo dirija como semillas para que viajen a cada hogar y a cada persona, expandiendo armonía, amor y abundancia…
+        </p>
+        <p class="hero-quote">
+          es decir el conocimiento milenario del feng shui.”
+        </p>
+      </div>
+      <img
+        src="https://angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles_logo_sin-fondo-1.png"
+        alt="Ángeles Achilles Feng Shui"
+        class="hero-emblem"
+        width="334"
+        height="334"
+        loading="eager"
+      />
+      <a href="#feng-shui" class="hero-scroll-btn" aria-label="Bajar a contenido">
+        <span>»</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 2. INTRO FENG SHUI + PAKUA -->
+  <section id="feng-shui" class="intro-fengshui">
+    <div class="container intro-grid">
+      <div class="intro-copy">
+        <h2>
+          Conecta, armoniza y potencia tu espacio y tu vida con Feng Shui… Te propongo soñar creando tu lugar sano y radiante
+        </h2>
+        <p>
+          <strong>Todo es energía,</strong> viento y agua, aquello que podemos ver y tocar y aquello que es invisible, pero está, se siente, se percibe.
+          <strong>Los espacios tienen su propia energía, sus muros, sus cielos, sus pisos se impregnan de sentimientos y emociones</strong>
+          de quienes los habitaron o los habitan, almacenan la información.
+        </p>
+        <p>
+          <strong>Por ello es muy importante para nuestro bienestar vivir en ambientes sanos y equilibrados (yin-yang)</strong>, libres de energías no benéficas o estancadas. Analizar cada área del <strong>P’akua</strong> para potenciar los 8 tesoros, detectando energías telúricas, radiaciones naturales y artificiales mediante la radiestesia y dispersarlas, dado que sus efectos son perjudiciales para la salud si se está expuesto a ellas durante tiempo prolongado.
+        </p>
+      </div>
+      <div class="intro-pakua">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/yin-7020701_1920-3.png?fit=800%2C800&ssl=1"
+          alt="Mapa P'akua y Yin Yang"
+          width="350"
+          height="350"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DIVISOR BLANCO -->
+  <div id="recursos-gratuitos" class="divider-strip">
+    <span class="divider-strip__line"></span>
+  </div>
+
+  <!-- 4. BANNER EBOOK GRATUITO (5 ELEMENTOS) -->
+  <section class="ebook-banner">
+    <div class="container ebook-grid">
+      <div class="ebook-left">
+        <h4>Si quieres identificar los 5 elementos en tu hogar, descarga el Ebook gratuito</h4>
+        <div class="five-elements" aria-label="Los 5 elementos del Feng Shui: Agua, Madera, Fuego, Tierra y Metal">
+          <!-- Agua -->
+          <span title="Agua">
+            <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M6 18c4-4 8-4 12 0s8 4 12 0 8-4 12 0"></path>
+              <path d="M6 27c4-4 8-4 12 0s8 4 12 0 8-4 12 0"></path>
+              <path d="M6 36c4-4 8-4 12 0s8 4 12 0 8-4 12 0"></path>
+            </svg>
+          </span>
+          <!-- Madera -->
+          <span title="Madera">
+            <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M24 6L12 22h7l-9 14h28l-9-14h7L24 6z"></path>
+              <path d="M24 36v8"></path>
+            </svg>
+          </span>
+          <!-- Fuego -->
+          <span title="Fuego">
+            <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M24 6c5 8 12 13 12 22a12 12 0 1 1-24 0c0-6 3-11 6-15 0 4 2 6 4 6-1-5 0-9 2-13z"></path>
+            </svg>
+          </span>
+          <!-- Tierra -->
+          <span title="Tierra">
+            <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M4 38L18 14l9 14 5-8 12 18H4z"></path>
+            </svg>
+          </span>
+          <!-- Metal -->
+          <span title="Metal">
+            <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="24" cy="24" r="14"></circle>
+              <line x1="20" y1="14" x2="20" y2="34"></line>
+              <line x1="28" y1="14" x2="28" y2="34"></line>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <form class="ebook-form" data-api-form data-source="ebook-5-elementos-home">
+        <div class="ebook-field">
+          <label for="ebook-name">Tu nombre</label>
+          <input id="ebook-name" type="text" name="name" required autocomplete="name" />
+        </div>
+        <div class="ebook-field">
+          <label for="ebook-email">Tu correo electrónico</label>
+          <input id="ebook-email" type="email" name="email" required autocomplete="email" />
+        </div>
+        <button type="submit" class="btn-angeles btn-angeles--light">Recibir Ebook Gratuito</button>
+        <p class="form-msg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- 5. ASESORÍA PERSONALIZADA -->
+  <section class="asesoria-section">
+    <div class="container asesoria-grid">
+      <div class="asesoria-copy">
+        <h1>Asesoría Personalizada: Hablemos de Tu Hogar</h1>
+        <span class="short-rule"></span>
+        <p>
+          Se trata de una reunión de 2 horas, uno a uno <strong>donde descubrirás la potencialidad de tu casa.</strong>
+        </p>
+        <p>
+          Es una puerta de entrada para ser consciente de la <strong>energía y el equilibrio que puedes conseguir en tu hogar.</strong>
+        </p>
+        <p>Imagina una versión de tu casa en su máxima expresión.</p>
+        <p class="asesoria-highlight">
+          En esta consulta podrás entender el potencial y la magia que hay en tu hogar.
+        </p>
+        <a href="/asesoria-personalizada/" class="btn-angeles">
+          <span aria-hidden="true">+</span> Quiero saber más
+        </a>
+      </div>
+      <div class="asesoria-photo">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/08/Angeles-Achilles-Espacios-Feng-Shui-Asesoria.jpg?fit=2048%2C1314&ssl=1"
+          alt="Asesoría Personalizada de Feng Shui con Ángeles Achilles"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. CITA MARIO BENEDETTI -->
+  <section class="benedetti-banner">
+    <div class="container benedetti-inner">
+      <h5>
+        “La vivienda no es sólo un bien inmobiliario, es también una forma de consolidación espiritual”
+      </h5>
+      <h4>Mario Benedetti.</h4>
+      <img
+        src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles_logo-blanco-e1708020297535.png?fit=840%2C234&ssl=1"
+        alt="Ángeles Achilles"
+        class="benedetti-logo"
+        loading="lazy"
+      />
+    </div>
+  </section>
+
+  <!-- 7. SERVICIOS (3 COLUMNAS + CARRUSELES REALES) -->
+  <section id="servicios" class="servicios-section">
+    <div class="container">
+      <h2 class="section-heading-rose">
+        Servicios para sanar, armonizar y potenciar tu espacio y tu vida
+      </h2>
+
+      <div class="servicios-grid">
+        {servicios.map((srv, idx) => (
+          <article class="servicio-col">
+            <div class="servicio-header">
+              <div class="servicio-icon" aria-hidden="true">
+                {srv.icon === 'yinyang' && (
+                  <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="32" cy="32" r="26"></circle>
+                    <path d="M32 6a13 13 0 0 1 0 26 13 13 0 0 0 0 26"></path>
+                    <circle cx="32" cy="19" r="3" fill="currentColor"></circle>
+                    <circle cx="32" cy="45" r="3"></circle>
+                  </svg>
+                )}
+                {srv.icon === 'window' && (
+                  <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="10" y="10" width="44" height="44" rx="2"></rect>
+                    <line x1="32" y1="10" x2="32" y2="54"></line>
+                    <line x1="10" y1="32" x2="54" y2="32"></line>
+                    <path d="M10 10c6 10 6 20 0 32M54 10c-6 10-6 20 0 32"></path>
+                  </svg>
+                )}
+                {srv.icon === 'home-sun' && (
+                  <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M10 34L32 16l22 18"></path>
+                    <path d="M16 30v22h32V30"></path>
+                    <circle cx="48" cy="14" r="5"></circle>
+                  </svg>
+                )}
+              </div>
+              <h3>{srv.title}</h3>
+            </div>
+
+            <div class="servicio-card">
+              <div class="srv-carousel" data-carousel={idx}>
+                {srv.slides.map((src, sIdx) => (
+                  <img
+                    src={src}
+                    alt={`${srv.title} — imagen ${sIdx + 1}`}
+                    class={sIdx === 0 ? 'is-active' : ''}
+                    loading={sIdx === 0 ? 'eager' : 'lazy'}
+                  />
+                ))}
+                <button type="button" class="car-btn car-prev" aria-label="Imagen anterior">‹</button>
+                <button type="button" class="car-btn car-next" aria-label="Imagen siguiente">›</button>
+              </div>
+
+              <div class="servicio-card__body">
+                <p set:html={srv.htmlCopy} />
+                <a href={srv.ctaHref} class="btn-angeles servicio-cta">
+                  {srv.ctaLabel}
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. SEGUNDO BANNER CITA -->
+  <section class="quote-banner-2">
+    <div class="container quote-banner-2__inner">
+      <h5>
+        «Recuerda que nuestro hogar es nuestro refugio, nuestro templo y en él proyectamos, soñamos, descansamos, nos reunimos, estudiamos y trabajamos; entonces es necesario que la armonía reine en el espacio para gozar de una vida próspera y abundante en todos los aspectos.»
+      </h5>
+      <img
+        src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/cropped-Angeles_logo_sin-fondo-e1707962538247.png?fit=512%2C512&ssl=1"
+        alt="Emblema Ángeles Achilles"
+        class="quote-emblem"
+        width="108"
+        height="108"
+        loading="lazy"
+      />
+    </div>
+  </section>
+
+  <!-- 9. ¿QUIÉN SOY? / SOBRE MÍ -->
+  <section id="sobre-mi" class="sobre-mi-section">
+    <div class="container sobre-mi-grid">
+      <div class="sobre-mi-photo">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles-Achilles-foto.png?fit=787%2C1400&ssl=1"
+          alt="Ángeles Achilles"
+          loading="lazy"
+        />
+      </div>
+      <div class="sobre-mi-copy">
+        <h4>¿Quién soy?</h4>
+        <h3>Ángeles Achilles</h3>
+        <p>
+          Trabajé varios años como contadora de una empresa de real estate, desarrolladora de importantes y elegantes emprendimientos inmobiliarios, allí rodeada de arquitectos comencé a descubrir mi parte creativa, donde mi inclinación sobre el interiorismo me llevó a aprender decoración y como vestir los espacios.
+        </p>
+        <p>
+          <strong>Mi propósito</strong> es fusionar lo aprendido durante <u>mis últimos 15 años</u> en interiorismo, Feng Shui, radiestesia y una eficiente administración de los recursos para que tu proyecto deseado se convierta en realidad en el menor tiempo posible y con los mejores costos. <strong>De esta manera, el espacio contemplará estética, belleza, armonía, intención, prosperidad y bienestar.</strong>
+        </p>
+        <a
+          href="https://api.whatsapp.com/send?phone=+5491149749932&text=Quiero%20agendar%20una%20reuni%C3%B3n."
+          target="_blank"
+          rel="noopener"
+          class="btn-angeles"
+        >
+          ¿Agendemos una cita?
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. CONTACTO -->
+  <section id="contacto" class="contacto-section">
+    <div class="container contacto-grid">
+      <div class="contacto-info">
+        <h3>Contacto</h3>
+        <p>Enviame tu consulta completando el formulario o a los siguientes medios de contacto.</p>
+        <ul class="contacto-list">
+          <li>
+            <span class="c-ico" aria-hidden="true">✉</span>
+            <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>
+          </li>
+          <li>
+            <span class="c-ico" aria-hidden="true">✆</span>
+            <a href={SITE_CONFIG.whatsappUrl} target="_blank" rel="noopener">+54 9 11 4974-9932</a>
+          </li>
+          <li>
+            <span class="c-ico" aria-hidden="true">⌖</span>
+            <span>Buenos Aires, Argentina</span>
+          </li>
+          <li>
+            <span class="c-ico" aria-hidden="true">◎</span>
+            <a href={SITE_CONFIG.instagramUrl} target="_blank" rel="noopener">angelesachilles</a>
+          </li>
+        </ul>
+      </div>
+
+      <form class="contacto-form" data-api-form data-source="contacto-home">
+        <div class="c-field">
+          <label for="c-name">Tu nombre</label>
+          <input id="c-name" type="text" name="name" required autocomplete="name" />
+        </div>
+        <div class="c-field">
+          <label for="c-email">Tu correo electrónico</label>
+          <input id="c-email" type="email" name="email" required autocomplete="email" />
+        </div>
+        <div class="c-field c-field--row">
+          <div class="c-msg-wrap">
+            <label for="c-msg">Tu mensaje</label>
+            <textarea id="c-msg" name="message" rows="3"></textarea>
+          </div>
+          <button type="submit" class="btn-angeles btn-angeles--light c-submit">Enviar</button>
+        </div>
+        <p class="form-msg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- 11. TESTIMONIOS REALES -->
+  <section class="testimonios-section">
+    <div class="container">
+      <h2 class="section-heading-rose">Testimonios Reales</h2>
+      <div class="testimonios-grid">
+        {testimonios.map((t) => (
+          <div
+            class="testimonio-card"
+            style={`background-image: url('${t.image}')`}
+            role="img"
+            aria-label={t.name}
+          >
+            <span class="play-badge" aria-hidden="true">▶</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  // Rotador suave de la frase del Hero Sakura
+  const quotes = document.querySelectorAll('.hero-quote');
+  if (quotes.length > 1) {
+    let qIdx = 0;
+    setInterval(() => {
+      quotes[qIdx].classList.remove('is-active');
+      qIdx = (qIdx + 1) % quotes.length;
+      quotes[qIdx].classList.add('is-active');
+    }, 5200);
+  }
+
+  // Carruseles de Servicios (3 fotos c/u)
+  document.querySelectorAll('[data-carousel]').forEach((wrap) => {
+    const imgs = wrap.querySelectorAll('img');
+    let idx = 0;
+    const show = (n) => {
+      imgs[idx].classList.remove('is-active');
+      idx = (n + imgs.length) % imgs.length;
+      imgs[idx].classList.add('is-active');
+    };
+    wrap.querySelector('.car-prev')?.addEventListener('click', () => show(idx - 1));
+    wrap.querySelector('.car-next')?.addEventListener('click', () => show(idx + 1));
+    setInterval(() => show(idx + 1), 4500);
+  });
+
+  // Formularios conectados a /api/subscribe/ (Mailrelay + Meta Pixel + GA4)
+  document.querySelectorAll('[data-api-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = form.querySelector('.form-msg');
+      const btn = form.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.source = form.dataset.source;
+      btn.disabled = true;
+      msg.textContent = 'Enviando...';
+      try {
+        const res = await fetch('/api/subscribe/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Error al enviar');
+        msg.textContent = '¡Gracias! Recibimos tus datos correctamente.';
+        form.reset();
+        if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { content_name: data.source });
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_label: data.source });
+      } catch (err) {
+        msg.textContent = err.message || 'No pudimos enviar el formulario. Probá de nuevo.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  /* 1. HERO SAKURA */
+  .hero-sakura {
+    position: relative;
+    min-height: 440px;
+    background-image: url('https://angelesachilles.com.ar/wp-content/uploads/2024/02/flores-sakura-scaled.jpg');
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+    text-align: center;
+  }
+
+  .hero-sakura__inner {
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-quote-rotator {
+    position: relative;
+    min-height: 54px;
+    display: grid;
+    place-items: center;
+  }
+
+  .hero-quote {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-family: var(--font-quote);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(18px, 2.2vw, 25px);
+    line-height: 1.55;
+    color: #c97e9f;
+    text-shadow: 1px 1px 0 #ffffff, 0 0 12px rgba(255, 255, 255, 0.85);
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .hero-quote.is-active {
+    opacity: 1;
+  }
+
+  .hero-emblem {
+    width: clamp(200px, 26vw, 310px);
+    height: auto;
+    margin: -6px 0;
+  }
+
+  .hero-scroll-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    color: #d68e8f;
+    font-size: 24px;
+    line-height: 1;
+    transform: rotate(90deg);
+    margin-top: 6px;
+    transition: background-color 0.25s ease;
+  }
+
+  .hero-scroll-btn:hover {
+    background-color: rgba(255, 255, 255, 0.45);
+  }
+
+  /* 2. INTRO FENG SHUI */
+  .intro-fengshui {
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/fondo1-scaled.jpg?fit=2560%2C1811&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(50px, 6vw, 80px) 0;
+  }
+
+  @media (min-width: 1025px) {
+    .intro-fengshui,
+    .ebook-banner::before,
+    .asesoria-section,
+    .benedetti-banner,
+    .servicios-section,
+    .quote-banner-2,
+    .sobre-mi-section,
+    .contacto-section {
+      background-attachment: fixed;
+    }
+  }
+
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 53% 47%;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .intro-copy h2 {
+    margin: 0 0 22px;
+    font-family: var(--font-sans);
+    font-size: clamp(20px, 2.2vw, 25px);
+    font-weight: 400;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+
+  .intro-copy p {
+    margin: 0 0 18px;
+    color: #6a6a6a;
+  }
+
+  .intro-pakua {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .intro-pakua img {
+    max-height: 350px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  /* 3. DIVISOR BLANCO */
+  .divider-strip {
+    background: #ffffff;
+    padding: 24px 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .divider-strip__line {
+    width: 26%;
+    min-width: 140px;
+    height: 1px;
+    background-color: #d78e8e;
+  }
+
+  /* 4. EBOOK BANNER */
+  .ebook-banner {
+    position: relative;
+    background-color: #d78e8e;
+    padding: 44px 0 38px;
+    overflow: hidden;
+  }
+
+  .ebook-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/flores-sakura-scaled.jpg?fit=2560%2C1709&ssl=1');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.14;
+    pointer-events: none;
+  }
+
+  .ebook-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    align-items: center;
+  }
+
+  .ebook-left h4 {
+    margin: 0 0 24px;
+    font-family: var(--font-sans);
+    font-size: clamp(20px, 2.4vw, 28px);
+    font-weight: 400;
+    line-height: 1.45;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .five-elements {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    color: #f4f1eb;
+    max-width: 420px;
+  }
+
+  .ebook-form {
+    display: grid;
+    gap: 14px;
+  }
+
+  .ebook-field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .ebook-field label {
+    font-size: 16px;
+    line-height: 22px;
+    color: #ffffff;
+  }
+
+  .ebook-field input {
+    width: 100%;
+    height: 48px;
+    background-color: #f4f1eb;
+    border: none;
+    padding: 10px 14px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #262626;
+  }
+
+  .form-msg {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: #ffffff;
+    min-height: 20px;
+  }
+
+  /* 5. ASESORÍA PERSONALIZADA */
+  .asesoria-section {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles-Achilles-espacio-Feng-Shui-fondo-1.jpg?fit=1920%2C900&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(56px, 7vw, 96px) 0;
+  }
+
+  .asesoria-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.67);
+  }
+
+  .asesoria-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 50% 47%;
+    justify-content: space-between;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .asesoria-copy h1 {
+    margin: 0 0 16px;
+    font-family: var(--font-sans);
+    font-size: clamp(22px, 2.5vw, 28px);
+    font-weight: 400;
+    line-height: 1.25;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+
+  .short-rule {
+    display: block;
+    width: 25%;
+    min-width: 90px;
+    height: 1px;
+    background: #d78e8e;
+    margin-bottom: 20px;
+  }
+
+  .asesoria-copy p {
+    margin: 0 0 16px;
+    color: #6a6a6a;
+  }
+
+  .asesoria-highlight {
+    font-size: 17px;
+    font-style: italic;
+    font-weight: 600;
+    color: #ca7d9e !important;
+    margin-bottom: 26px !important;
+  }
+
+  .asesoria-photo img {
+    width: 100%;
+    height: 460px;
+    object-fit: cover;
+    object-position: top right;
+  }
+
+  /* 6. CITA MARIO BENEDETTI */
+  .benedetti-banner {
+    position: relative;
+    background-color: #f1e0de;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/manos-con-energia-con-fondo.jpg?fit=1920%2C900&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(64px, 8vw, 100px) 0;
+    text-align: center;
+  }
+
+  .benedetti-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #af4040 0%, #d78e8e 100%);
+    opacity: 0.6;
+  }
+
+  .benedetti-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 920px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .benedetti-inner h5 {
+    margin: 0 0 10px;
+    font-family: var(--font-quote);
+    font-size: clamp(19px, 2.2vw, 24px);
+    font-weight: 500;
+    font-style: italic;
+    line-height: 1.5;
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  }
+
+  .benedetti-inner h4 {
+    margin: 0 0 22px;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-style: italic;
+    font-weight: 400;
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  }
+
+  .benedetti-logo {
+    width: min(270px, 60%);
+    height: auto;
+  }
+
+  /* 7. SERVICIOS */
+  .servicios-section {
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/fondo1-scaled.jpg?fit=2560%2C1811&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: 56px 0 64px;
+  }
+
+  .section-heading-rose {
+    margin: 0 0 42px;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    line-height: 1.35;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+
+  .servicios-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+    align-items: stretch;
+  }
+
+  .servicio-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .servicio-header {
+    text-align: center;
+    padding: 0 10px 22px;
+    min-height: 155px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .servicio-icon {
+    color: #c97e9f;
+    margin-bottom: 14px;
+  }
+
+  .servicio-header h3 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #6a6a6a;
+  }
+
+  .servicio-card {
+    background-color: #f1e8e7;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .srv-carousel {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: #e8dedc;
+  }
+
+  .srv-carousel img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .srv-carousel img.is-active {
+    opacity: 1;
+  }
+
+  .car-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.72);
+    color: #6a6a6a;
+    border: none;
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .car-prev {
+    left: 8px;
+  }
+  .car-next {
+    right: 8px;
+  }
+
+  .servicio-card__body {
+    padding: 24px 22px 30px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .servicio-card__body p {
+    margin: 0 0 26px;
+    color: #6a6a6a;
+    font-size: 15.5px;
+    line-height: 27px;
+  }
+
+  .servicio-cta {
+    margin-top: auto;
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 13.5px;
+  }
+
+  /* 8. SEGUNDO BANNER CITA */
+  .quote-banner-2 {
+    position: relative;
+    background-color: #f1e0de;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles-Achilles-espacio-Feng-Shui-fondo-1.jpg?fit=1920%2C900&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(54px, 6vw, 76px) 0 42px;
+    text-align: center;
+  }
+
+  .quote-banner-2::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #ffffff 0%, #e8d1d1 100%);
+    opacity: 0.65;
+  }
+
+  .quote-banner-2__inner {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .quote-banner-2 h5 {
+    margin: 0;
+    font-family: var(--font-quote);
+    font-size: clamp(18px, 2.1vw, 24px);
+    font-weight: 500;
+    font-style: italic;
+    line-height: 1.55;
+    color: #c97e9f;
+    text-shadow: 0 0 40px #ffffff;
+  }
+
+  .quote-emblem {
+    width: 104px;
+    height: 104px;
+    object-fit: contain;
+  }
+
+  /* 9. ¿QUIÉN SOY? */
+  .sobre-mi-section {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/fondo1-scaled.jpg?fit=2560%2C1811&ssl=1');
+    background-size: cover;
+    background-position: bottom center;
+    padding: 56px 0;
+  }
+
+  .sobre-mi-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(244, 241, 235, 0.85);
+  }
+
+  .sobre-mi-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+
+  .sobre-mi-photo {
+    display: flex;
+    justify-content: center;
+  }
+
+  .sobre-mi-photo img {
+    max-height: 660px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .sobre-mi-copy h4 {
+    margin: 0 0 6px;
+    font-family: var(--font-sans);
+    font-size: clamp(22px, 2.5vw, 32px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+
+  .sobre-mi-copy h3 {
+    margin: 0 0 22px;
+    font-family: var(--font-sans);
+    font-size: clamp(26px, 3vw, 37px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d58a8a;
+  }
+
+  .sobre-mi-copy p {
+    margin: 0 0 20px;
+    font-size: 17px;
+    line-height: 28px;
+    color: #6a6a6a;
+  }
+
+  /* 10. CONTACTO */
+  .contacto-section {
+    position: relative;
+    background-color: #f1e0de;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/Angeles-Achilles-espacio-Feng-Shui-fondo-1.jpg?fit=1920%2C900&ssl=1');
+    background-size: cover;
+    background-position: center right;
+    padding: clamp(60px, 7vw, 96px) 0;
+  }
+
+  .contacto-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(244, 241, 235, 0.87);
+  }
+
+  .contacto-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 44px;
+    align-items: start;
+  }
+
+  .contacto-info h3 {
+    margin: 0 0 14px;
+    font-family: var(--font-sans);
+    font-size: clamp(26px, 2.8vw, 36px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+
+  .contacto-list {
+    list-style: none;
+    margin: 22px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .contacto-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #6a6a6a;
+  }
+
+  .c-ico {
+    color: #d78e8e;
+    font-size: 20px;
+    width: 24px;
+    text-align: center;
+  }
+
+  .contacto-form {
+    display: grid;
+    gap: 14px;
+  }
+
+  .c-field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .c-field label {
+    font-size: 16px;
+    color: #d78e8e;
+  }
+
+  .c-field input,
+  .c-field textarea {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid rgba(193, 140, 140, 0.45);
+    padding: 11px 14px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: #262626;
+  }
+
+  .c-field--row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: end;
+  }
+
+  .c-msg-wrap {
+    display: grid;
+    gap: 6px;
+  }
+
+  .contacto-form .form-msg {
+    color: #262626;
+  }
+
+  /* 11. TESTIMONIOS REALES */
+  .testimonios-section {
+    background: #f4f1eb;
+    padding: 54px 0 80px;
+  }
+
+  .testimonios-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .testimonio-card {
+    aspect-ratio: 3 / 2;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 16px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    transition: transform 0.25s ease;
+  }
+
+  .testimonio-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .play-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: #262626;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    padding-left: 3px;
+  }
+
+  /* RESPONSIVE TABLET Y MOBILE */
+  @media (max-width: 1024px) {
+    .servicios-grid,
+    .testimonios-grid {
+      grid-template-columns: 1fr;
+      max-width: 560px;
+      margin-inline: auto;
+    }
+    .servicio-header {
+      min-height: auto;
+      padding-bottom: 14px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .intro-grid,
+    .ebook-grid,
+    .asesoria-grid,
+    .sobre-mi-grid,
+    .contacto-grid {
+      grid-template-columns: 1fr;
+    }
+    .asesoria-photo img {
+      height: 300px;
+    }
+    .sobre-mi-photo img {
+      max-height: 440px;
+    }
+    .c-field--row {
+      grid-template-columns: 1fr;
+    }
+    .c-submit {
+      width: 100%;
+    }
+    .five-elements {
+      margin-inline: auto;
+    }
+    .ebook-left {
+      text-align: center;
+    }
+  }
+</style>

@@ -1,0 +1,378 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getAuthenticatedProfile, isSupabaseConfigured } from '../lib/supabase';
+
+export const prerender = false;
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+let enrolledCourses: any[] = [];
+
+if (auth) {
+  const { data: enrollments } = await auth.supabase
+    .from('enrollments')
+    .select('id, status, enrolled_at, courses (id, slug, title, description, thumbnail_url)')
+    .eq('user_id', auth.user.id)
+    .eq('status', 'active');
+
+  const rawCourses = (enrollments || [])
+    .map((e: any) => e.courses)
+    .filter(Boolean);
+
+  // If admin, also show all courses so admin can preview any course
+  let allCourses = rawCourses;
+  if (auth.profile.role === 'admin') {
+    const { data: adminCourses } = await auth.supabase
+      .from('courses')
+      .select('id, slug, title, description, thumbnail_url')
+      .order('created_at', { ascending: true });
+    if (adminCourses?.length) allCourses = adminCourses;
+  }
+
+  // Compute progress per course
+  const { data: progressRows } = await auth.supabase
+    .from('lesson_progress')
+    .select('lesson_id')
+    .eq('user_id', auth.user.id)
+    .eq('completed', true);
+
+  const completedSet = new Set((progressRows || []).map((r: any) => r.lesson_id));
+
+  for (const c of allCourses) {
+    const { data: lessons } = await auth.supabase
+      .from('lessons')
+      .select('id')
+      .eq('course_id', c.id);
+    const total = lessons?.length || 0;
+    const done = (lessons || []).filter((l: any) => completedSet.has(l.id)).length;
+    enrolledCourses.push({
+      ...c,
+      totalLessons: total,
+      completedLessons: done,
+      percent: total > 0 ? Math.round((done / total) * 100) : 0,
+    });
+  }
+}
+---
+
+<BaseLayout
+  title="Mi Aula — Campus Ángeles Achilles"
+  description="Acceso de alumnos a los cursos online de Ángeles Achilles."
+>
+  <section class="aula-wrap">
+    <div class="container">
+      {!configured && (
+        <div class="setup-notice">
+          <strong>Modo local (Supabase pendiente de conexión):</strong> Agregá <code>PUBLIC_SUPABASE_URL</code>, <code>PUBLIC_SUPABASE_ANON_KEY</code> y <code>SUPABASE_SERVICE_ROLE_KEY</code> en <code>.env</code> y ejecutá <code>supabase/schema.sql</code> para activar el inicio de sesión real.
+        </div>
+      )}
+
+      {!auth ? (
+        <div class="auth-card">
+          <span class="eyebrow">Campus de Alumnos</span>
+          <h1>Ingresar a Mi Aula</h1>
+          <p>Accedé a tus cursos online, clases en video y material de lectura complementario.</p>
+
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="tab-btn is-active" data-tab="login">Iniciar sesión</button>
+            <button type="button" class="tab-btn" data-tab="register">Crear cuenta</button>
+            <button type="button" class="tab-btn" data-tab="reset">Olvidé mi clave</button>
+          </div>
+
+          <form class="auth-form" data-auth-form="login" id="form-login">
+            <label>
+              Email
+              <input type="email" name="email" required autocomplete="email" placeholder="tu@email.com" />
+            </label>
+            <label>
+              Contraseña
+              <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" />
+            </label>
+            <button type="submit" class="btn-angeles" style="width:100%;">Ingresar</button>
+            <p class="auth-msg" aria-live="polite"></p>
+          </form>
+
+          <form class="auth-form is-hidden" data-auth-form="register" id="form-register">
+            <label>
+              Nombre y apellido
+              <input type="text" name="fullName" required autocomplete="name" placeholder="Tu nombre completo" />
+            </label>
+            <label>
+              Email
+              <input type="email" name="email" required autocomplete="email" placeholder="tu@email.com" />
+            </label>
+            <label>
+              Contraseña (mínimo 6 caracteres)
+              <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            </label>
+            <button type="submit" class="btn-angeles" style="width:100%;">Crear mi cuenta</button>
+            <p class="auth-msg" aria-live="polite"></p>
+          </form>
+
+          <form class="auth-form is-hidden" data-auth-form="reset" id="form-reset">
+            <label>
+              Email de tu cuenta
+              <input type="email" name="email" required autocomplete="email" placeholder="tu@email.com" />
+            </label>
+            <button type="submit" class="btn-angeles" style="width:100%;">Enviar enlace de recuperación</button>
+            <p class="auth-msg" aria-live="polite"></p>
+          </form>
+        </div>
+      ) : (
+        <div class="dashboard">
+          <div class="dash-head">
+            <div>
+              <span class="eyebrow">Mi Aula</span>
+              <h1>Hola, {auth.profile.full_name || auth.profile.email}</h1>
+              <p>Elegí un curso para continuar tus clases y consultar tu material de lectura.</p>
+            </div>
+            <div class="dash-actions">
+              {auth.profile.role === 'admin' && (
+                <a href="/admin/" class="btn-angeles">Panel Admin</a>
+              )}
+              <form method="POST" action="/api/auth/logout/">
+                <button type="submit" class="btn-angeles btn-angeles--light">Cerrar sesión</button>
+              </form>
+            </div>
+          </div>
+
+          {enrolledCourses.length === 0 ? (
+            <div class="empty-box">
+              <h3>Todavía no tenés cursos asignados</h3>
+              <p>Explorá nuestro catálogo de cursos online de Feng Shui y Radiestesia para comenzar hoy.</p>
+              <a href="/mis-cursos/" class="btn-angeles">Ver cursos disponibles</a>
+            </div>
+          ) : (
+            <div class="grid-3">
+              {enrolledCourses.map((c) => (
+                <article class="course-card">
+                  <div class="course-thumb">
+                    <img src={c.thumbnail_url || 'https://angelesachilles.com.ar/wp-content/uploads/2026/09/Tu-casa-tu-aliada.webp'} alt={c.title} />
+                  </div>
+                  <div class="course-body">
+                    <h3>{c.title}</h3>
+                    <p>{c.description}</p>
+                    <div class="progress-wrap">
+                      <div class="progress-label">
+                        <span>Progreso</span>
+                        <strong>{c.completedLessons}/{c.totalLessons} clases ({c.percent}%)</strong>
+                      </div>
+                      <div class="progress-bar">
+                        <span style={`width:${c.percent}%`}></span>
+                      </div>
+                    </div>
+                    <a href={`/mi-aula/curso/${c.slug}/`} class="btn-angeles" style="width:100%;">
+                      Entrar al curso
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+      document.querySelectorAll('.auth-form').forEach((f) => {
+        f.classList.toggle('is-hidden', f.dataset.authForm !== target);
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-auth-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mode = form.dataset.authForm;
+      const msg = form.querySelector('.auth-msg');
+      const btn = form.querySelector('button[type="submit"]');
+      const payload = Object.fromEntries(new FormData(form).entries());
+      btn.disabled = true;
+      msg.textContent = 'Procesando...';
+      try {
+        const res = await fetch(`/api/auth/${mode}/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'No se pudo completar la operación.');
+        if (mode === 'login') {
+          window.location.reload();
+        } else if (mode === 'register') {
+          msg.textContent = json.needsConfirmation
+            ? '¡Cuenta creada! Revisá tu correo para confirmar el acceso.'
+            : '¡Cuenta creada! Ingresando...';
+          if (!json.needsConfirmation) window.location.reload();
+        } else {
+          msg.textContent = 'Te enviamos un enlace para restablecer tu contraseña.';
+        }
+      } catch (err) {
+        msg.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .aula-wrap {
+    padding: clamp(44px, 6vw, 80px) 0;
+    min-height: 62vh;
+  }
+  .setup-notice {
+    background: #fff7ed;
+    border: 1px solid #f5c2a8;
+    color: #7c2d12;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .auth-card {
+    max-width: 480px;
+    margin-inline: auto;
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 34px 28px;
+  }
+  .auth-card h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 20px 0;
+  }
+  .tab-btn {
+    background: #f4f1eb;
+    border: 1px solid #eadede;
+    padding: 9px 6px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: #6a6a6a;
+    cursor: pointer;
+  }
+  .tab-btn.is-active {
+    background: #d78e8e;
+    color: #ffffff;
+    border-color: #d78e8e;
+  }
+  .auth-form {
+    display: grid;
+    gap: 14px;
+  }
+  .auth-form.is-hidden {
+    display: none;
+  }
+  .auth-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #6a6a6a;
+  }
+  .auth-form input {
+    height: 46px;
+    padding: 10px 14px;
+    border: 1px solid rgba(193, 140, 140, 0.45);
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  .auth-msg {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: #262626;
+    min-height: 20px;
+  }
+  .dash-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 36px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eadede;
+  }
+  .dash-head h1 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .dash-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .empty-box {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 48px 28px;
+    text-align: center;
+  }
+  .course-card {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    display: flex;
+    flex-direction: column;
+  }
+  .course-thumb {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #f1e8e7;
+  }
+  .course-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .course-body {
+    padding: 22px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .course-body h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #262626;
+  }
+  .progress-wrap {
+    margin-top: auto;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #f1e8e7;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-bar span {
+    display: block;
+    height: 100%;
+    background: #d78e8e;
+  }
+</style>

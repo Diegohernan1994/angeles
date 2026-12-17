@@ -1,0 +1,10 @@
+# Dependencies & build
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example

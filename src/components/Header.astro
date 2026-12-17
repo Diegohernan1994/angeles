@@ -1,0 +1,313 @@
+---
+import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
+---
+
+<header class="site-header-custom">
+  <div class="header-container">
+    <div class="header-logo">
+      <a href="/" aria-label={SITE_CONFIG.name}>
+        <img src={SITE_CONFIG.logoUrl} alt={SITE_CONFIG.name} width="180" height="50" />
+      </a>
+    </div>
+
+    <nav class="header-nav" id="angeles-nav-menu" aria-label="Navegación principal">
+      <ul class="custom-menu">
+        {NAV_ITEMS.map((item) => (
+          <li class={item.children ? 'has-children' : ''}>
+            <a href={item.href}>
+              {item.label}
+              {item.children && <span class="caret" aria-hidden="true">▾</span>}
+            </a>
+            {item.children && (
+              <ul class="sub-menu">
+                {item.children.map((child) => (
+                  <li>
+                    <a href={child.href}>{child.label}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+        <li><a href="/mi-aula/">Mi cuenta</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <a href="/mi-aula/" class="login-btn">Iniciar sesión</a>
+      <button
+        type="button"
+        class="menu-toggle"
+        id="menu-toggle-btn"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="angeles-nav-menu"
+      >
+        <span class="bar"></span>
+        <span class="bar"></span>
+        <span class="bar"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  const btn = document.getElementById('menu-toggle-btn');
+  const nav = document.getElementById('angeles-nav-menu');
+  if (btn && nav) {
+    btn.addEventListener('click', () => {
+      const open = nav.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    nav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth <= 1200) {
+          nav.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+  }
+</script>
+
+<style>
+  .site-header-custom {
+    background-color: #f7f6f1;
+    padding: 15px 0;
+    border-bottom: 1px solid #eaeaea;
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+
+  .header-container {
+    width: 100%;
+    padding: 0 20px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .header-logo img {
+    max-height: 50px;
+    width: auto;
+    display: block;
+  }
+
+  .header-nav {
+    display: flex;
+    justify-content: center;
+  }
+
+  .custom-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .custom-menu li {
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .custom-menu > li > a {
+    text-decoration: none;
+    color: #6a6a6a;
+    font-size: 13px;
+    font-weight: 400;
+    font-family: 'Montserrat', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: color 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+  }
+
+  .custom-menu > li > a:hover {
+    color: #d88f8f;
+  }
+
+  .caret {
+    font-size: 10px;
+    opacity: 0.7;
+  }
+
+  .sub-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #f7f6f1;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    border: 1px solid #eaeaea;
+    border-radius: 8px;
+    padding: 10px 0;
+    margin: 0;
+    list-style: none;
+    min-width: 220px;
+    z-index: 999;
+  }
+
+  .sub-menu li a {
+    display: block;
+    padding: 10px 20px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6a6a6a;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .sub-menu li a:hover {
+    background-color: #eaeaea;
+    color: #d88f8f;
+  }
+
+  @media (min-width: 1201px) {
+    .has-children:hover > .sub-menu,
+    .has-children:focus-within > .sub-menu {
+      display: block;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .login-btn {
+    display: inline-block;
+    text-decoration: none;
+    color: #d88f8f;
+    border: 1px solid #d88f8f;
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .login-btn:hover {
+    background-color: #d88f8f;
+    color: #ffffff;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  /* Laptops medianas: nunca quebrar en 2 líneas */
+  @media (max-width: 1440px) and (min-width: 1201px) {
+    .header-container {
+      gap: 10px;
+      padding: 0 12px;
+    }
+    .header-logo img {
+      max-height: 42px;
+    }
+    .custom-menu {
+      gap: 13px;
+    }
+    .custom-menu > li > a {
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
+    .login-btn {
+      padding: 7px 14px;
+      font-size: 11px;
+    }
+  }
+
+  /* Tablet y Mobile (<= 1200px) */
+  @media (max-width: 1200px) {
+    .site-header-custom {
+      padding: 10px 0;
+    }
+    .header-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 14px;
+    }
+    .header-logo {
+      order: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 4px 0;
+    }
+    .header-logo img {
+      max-height: 44px;
+    }
+    .header-actions {
+      order: 2;
+      width: 100%;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+    .header-nav {
+      order: 3;
+      display: none;
+      width: 100%;
+      padding: 14px 0 6px;
+      border-top: 1px solid #eaeaea;
+      justify-content: flex-start;
+    }
+    .header-nav.is-open {
+      display: block;
+    }
+    .menu-toggle {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+    }
+    .menu-toggle .bar {
+      width: 24px;
+      height: 2px;
+      background-color: #6a6a6a;
+    }
+    .custom-menu {
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .sub-menu {
+      display: block;
+      position: static;
+      transform: none;
+      background: transparent;
+      box-shadow: none;
+      border: none;
+      padding: 4px 0 4px 16px;
+      min-width: auto;
+    }
+    .sub-menu li a {
+      padding: 5px 0;
+      font-size: 12px;
+      color: #888888;
+      white-space: normal;
+    }
+  }
+</style>

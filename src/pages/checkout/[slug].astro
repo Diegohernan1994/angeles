@@ -1,0 +1,435 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PRODUCTS, formatARS, formatUSD } from '../../data/catalog';
+import {
+  createSupabaseServerClient,
+  getAuthenticatedProfile,
+  isSupabaseConfigured,
+} from '../../lib/supabase';
+import { isMercadoPagoConfigured, isPayPalConfigured } from '../../lib/payments';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const initialCurrency = Astro.url.searchParams.get('currency')?.toUpperCase() === 'USD' ? 'USD' : 'ARS';
+
+let product: {
+  slug: string;
+  title: string;
+  short_description: string;
+  category: string;
+  price_ars: number;
+  regular_price_ars?: number | null;
+  price_usd: number;
+  image_url: string;
+  landing_url: string;
+} | null = null;
+
+if (isSupabaseConfigured() && slug) {
+  const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
+  const { data } = await supabase
+    .from('products')
+    .select('slug, title, short_description, category, price_ars, regular_price_ars, price_usd, image_url, landing_url')
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (data) product = data;
+}
+
+if (!product && slug) {
+  const local = PRODUCTS.find((p) => p.slug === slug);
+  if (local) {
+    product = {
+      slug: local.slug,
+      title: local.title,
+      short_description: local.shortDescription,
+      category: local.category,
+      price_ars: local.priceARS,
+      regular_price_ars: local.regularPriceARS ?? null,
+      price_usd: local.priceUSD,
+      image_url: local.image,
+      landing_url: local.landingUrl,
+    };
+  }
+}
+
+if (!product) {
+  return Astro.redirect('/mis-cursos/');
+}
+
+const auth = isSupabaseConfigured()
+  ? await getAuthenticatedProfile(Astro.request, Astro.cookies)
+  : null;
+
+const mpReady = isMercadoPagoConfigured();
+const ppReady = isPayPalConfigured();
+
+const categoryLabel =
+  product.category === 'curso'
+    ? 'Curso Online · Acceso inmediato en Mi Aula'
+    : product.category === 'ebook'
+      ? 'E-book Digital · Entrega inmediata por email'
+      : 'Asesoría 1:1 · Coordinación personalizada';
+---
+
+<BaseLayout
+  title={`Finalizar compra — ${product.title}`}
+  description={`Comprá ${product.title} en pesos argentinos (Mercado Pago) o dólares (PayPal).`}
+>
+  <section class="chk-wrap">
+    <div class="container chk-grid">
+      <!-- RESUMEN DEL PRODUCTO -->
+      <aside class="chk-summary">
+        <span class="chk-eyebrow">{categoryLabel}</span>
+        <div class="chk-thumb">
+          <img src={product.image_url} alt={product.title} loading="eager" />
+        </div>
+        <h1>{product.title}</h1>
+        <p class="chk-desc">{product.short_description}</p>
+
+        <div class="chk-price-box">
+          <div class="chk-price-row">
+            <span>Argentina (ARS)</span>
+            <strong>{formatARS(Number(product.price_ars))}</strong>
+          </div>
+          <div class="chk-price-row">
+            <span>Exterior (USD)</span>
+            <strong>{formatUSD(Number(product.price_usd))}</strong>
+          </div>
+        </div>
+
+        <ul class="chk-trust">
+          <li>✓ Pago 100% seguro procesado por Mercado Pago o PayPal</li>
+          {product.category === 'curso' && <li>✓ Alta automática en tu Campus Mi Aula al acreditarse el pago</li>}
+          {product.category === 'ebook' && <li>✓ Enlace de descarga privado enviado directo a tu correo</li>}
+          {product.category === 'asesoria' && <li>✓ Confirmación inmediata y coordinación 1:1 por WhatsApp</li>}
+        </ul>
+      </aside>
+
+      <!-- FORMULARIO DE PAGO -->
+      <div class="chk-form-card">
+        <h2>Completá tus datos</h2>
+        <p class="chk-sub">
+          Usaremos este correo para enviarte tu comprobante y{' '}
+          {product.category === 'curso'
+            ? 'activar tu acceso a Mi Aula.'
+            : product.category === 'ebook'
+              ? 'el enlace de descarga de tu E-book.'
+              : 'confirmar tu reserva de asesoría.'}
+        </p>
+
+        <form id="checkout-form" data-slug={product.slug}>
+          <label>
+            Nombre y apellido
+            <input
+              type="text"
+              name="customerName"
+              required
+              autocomplete="name"
+              placeholder="Ej: María González"
+              value={auth?.profile?.full_name || ''}
+            />
+          </label>
+
+          <label>
+            Correo electrónico
+            <input
+              type="email"
+              name="customerEmail"
+              required
+              autocomplete="email"
+              placeholder="tu@email.com"
+              value={auth?.profile?.email || auth?.user?.email || ''}
+            />
+          </label>
+
+          <div class="chk-methods">
+            <span class="chk-methods-label">Elegí tu medio de pago:</span>
+
+            <button
+              type="button"
+              class={`pay-btn pay-btn--mp ${initialCurrency === 'ARS' ? 'is-recommended' : ''}`}
+              data-provider="mercadopago"
+              disabled={!mpReady}
+            >
+              <span>🇦🇷 Pagar {formatARS(Number(product.price_ars))} con Mercado Pago</span>
+              <small>Tarjetas de crédito/débito, dinero en cuenta o transferencia</small>
+            </button>
+
+            <button
+              type="button"
+              class={`pay-btn pay-btn--pp ${initialCurrency === 'USD' ? 'is-recommended' : ''}`}
+              data-provider="paypal"
+              disabled={!ppReady}
+            >
+              <span>🌎 Pagar {formatUSD(Number(product.price_usd))} con PayPal</span>
+              <small>Exterior · Tarjeta internacional o saldo PayPal</small>
+            </button>
+          </div>
+
+          {(!mpReady || !ppReady) && (
+            <p class="chk-config-note">
+              {!mpReady && !ppReady
+                ? 'Pasarelas pendientes de credenciales en .env (MERCADOPAGO_ACCESS_TOKEN y PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET).'
+                : !mpReady
+                  ? 'Mercado Pago pendiente de MERCADOPAGO_ACCESS_TOKEN en .env.'
+                  : 'PayPal pendiente de PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET en .env.'}
+            </p>
+          )}
+
+          <p id="checkout-msg" class="chk-msg" aria-live="polite"></p>
+        </form>
+
+        <a href={product.landing_url || '/mis-cursos/'} class="chk-back">← Volver al detalle del producto</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  const form = document.getElementById('checkout-form');
+  const msg = document.getElementById('checkout-msg');
+  const payButtons = document.querySelectorAll('.pay-btn');
+
+  payButtons.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!form.reportValidity()) return;
+
+      const provider = btn.dataset.provider;
+      const slug = form.dataset.slug;
+      const fd = new FormData(form);
+      const customerName = String(fd.get('customerName') || '').trim();
+      const customerEmail = String(fd.get('customerEmail') || '').trim();
+
+      payButtons.forEach((b) => (b.disabled = true));
+      msg.textContent =
+        provider === 'mercadopago'
+          ? 'Conectando con Mercado Pago...'
+          : 'Conectando con PayPal...';
+      msg.className = 'chk-msg';
+
+      try {
+        const endpoint =
+          provider === 'mercadopago'
+            ? '/api/payments/mercadopago/create/'
+            : '/api/payments/paypal/create/';
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productSlug: slug, customerName, customerEmail }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'No se pudo iniciar el pago.');
+        }
+
+        const targetUrl = provider === 'mercadopago' ? data.initPoint : data.approveUrl;
+        if (!targetUrl) {
+          throw new Error('La pasarela no devolvió un enlace de pago.');
+        }
+        window.location.href = targetUrl;
+      } catch (err) {
+        msg.textContent = err.message || 'Ocurrió un error. Intentá nuevamente.';
+        msg.className = 'chk-msg is-error';
+        payButtons.forEach((b) => {
+          if (!b.hasAttribute('data-permanently-disabled')) b.disabled = false;
+        });
+      }
+    });
+  });
+</script>
+
+<style>
+  .chk-wrap {
+    padding: 56px 0 84px;
+  }
+  .chk-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 36px;
+    align-items: start;
+  }
+  .chk-summary,
+  .chk-form-card {
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    padding: 34px;
+  }
+  .chk-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #d78e8e;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .chk-thumb {
+    background: #f4f1eb;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .chk-thumb img {
+    width: 100%;
+    max-height: 260px;
+    object-fit: cover;
+  }
+  .chk-summary h1 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    font-weight: 500;
+    color: #262626;
+    line-height: 1.35;
+  }
+  .chk-desc {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .chk-price-box {
+    background: #f4f1eb;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    display: grid;
+    gap: 10px;
+  }
+  .chk-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  .chk-price-row strong {
+    font-size: 18px;
+    color: #262626;
+  }
+  .chk-trust {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 13px;
+    color: #5c5550;
+  }
+
+  .chk-form-card h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 500;
+    color: #262626;
+  }
+  .chk-sub {
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  #checkout-form {
+    display: grid;
+    gap: 16px;
+  }
+  #checkout-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #262626;
+  }
+  #checkout-form input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #d9cec6;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    background: #fcfbf9;
+    color: #262626;
+  }
+  #checkout-form input:focus {
+    outline: none;
+    border-color: #d78e8e;
+    background: #ffffff;
+  }
+
+  .chk-methods {
+    display: grid;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .chk-methods-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #262626;
+  }
+  .pay-btn {
+    display: grid;
+    gap: 4px;
+    text-align: left;
+    padding: 16px 20px;
+    border: 1px solid #d78e8e;
+    background: #ffffff;
+    color: #262626;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .pay-btn span {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+  }
+  .pay-btn small {
+    font-size: 12px;
+    color: #6a6a6a;
+  }
+  .pay-btn.is-recommended,
+  .pay-btn:hover:not(:disabled) {
+    background: #d78e8e;
+    color: #ffffff;
+    border-color: #d78e8e;
+  }
+  .pay-btn.is-recommended small,
+  .pay-btn:hover:not(:disabled) small {
+    color: #f4f1eb;
+  }
+  .pay-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .chk-config-note {
+    margin: 4px 0 0;
+    font-size: 12px;
+    padding: 10px 12px;
+    background: #f4f1eb;
+    border-left: 3px solid #af9888;
+    color: #5c5550;
+  }
+  .chk-msg {
+    margin: 4px 0 0;
+    font-size: 14px;
+    min-height: 22px;
+    color: #262626;
+  }
+  .chk-msg.is-error {
+    color: #b43c3c;
+  }
+  .chk-back {
+    display: inline-block;
+    margin-top: 22px;
+    font-size: 13px;
+    color: #8a7f78;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 900px) {
+    .chk-grid {
+      grid-template-columns: 1fr;
+    }
+    .chk-summary,
+    .chk-form-card {
+      padding: 24px;
+    }
+  }
+</style>

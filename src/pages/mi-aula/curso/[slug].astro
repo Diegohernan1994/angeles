@@ -1,0 +1,388 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { extractYouTubeId, getAuthenticatedProfile, isSupabaseConfigured } from '../../../lib/supabase';
+
+export const prerender = false;
+
+if (!isSupabaseConfigured()) {
+  return Astro.redirect('/mi-aula/');
+}
+
+const auth = await getAuthenticatedProfile(Astro.request, Astro.cookies);
+if (!auth) {
+  return Astro.redirect('/mi-aula/');
+}
+
+const slug = Astro.params.slug || '';
+const selectedLessonId = Astro.url.searchParams.get('leccion') || '';
+
+const { data: course } = await auth.supabase
+  .from('courses')
+  .select('id, slug, title, description')
+  .eq('slug', slug)
+  .single();
+
+if (!course) {
+  return Astro.redirect('/mi-aula/');
+}
+
+// Fetch modules & lessons (RLS enforces enrollment or admin)
+const { data: modules } = await auth.supabase
+  .from('modules')
+  .select('id, title, sort_order')
+  .eq('course_id', course.id)
+  .order('sort_order', { ascending: true });
+
+const { data: lessons } = await auth.supabase
+  .from('lessons')
+  .select('id, module_id, title, description, youtube_url, pdf_storage_path, duration_minutes, sort_order')
+  .eq('course_id', course.id)
+  .order('sort_order', { ascending: true });
+
+const { data: progressRows } = await auth.supabase
+  .from('lesson_progress')
+  .select('lesson_id')
+  .eq('user_id', auth.user.id)
+  .eq('completed', true);
+
+const completedSet = new Set((progressRows || []).map((r: any) => r.lesson_id));
+const lessonList = lessons || [];
+const activeLesson =
+  lessonList.find((l: any) => l.id === selectedLessonId) || lessonList[0] || null;
+const youtubeId = extractYouTubeId(activeLesson?.youtube_url);
+const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
+---
+
+<BaseLayout title={`${course.title} — Mi Aula | Ángeles Achilles`}>
+  <section class="player-wrap">
+    <div class="container">
+      <div class="player-top">
+        <a href="/mi-aula/" class="back-link">← Volver a Mi Aula</a>
+        <h1>{course.title}</h1>
+      </div>
+
+      <div class="player-grid">
+        <!-- Sidebar Temario -->
+        <aside class="curriculum">
+          <h2>Temario del curso</h2>
+          {(modules || []).length === 0 ? (
+            <p style="font-size:14px;">Este curso todavía no tiene módulos cargados.</p>
+          ) : (
+            (modules || []).map((mod: any) => {
+              const modLessons = lessonList.filter((l: any) => l.module_id === mod.id);
+              return (
+                <div class="mod-group">
+                  <h3>{mod.title}</h3>
+                  <ul>
+                    {modLessons.map((l: any) => {
+                      const active = activeLesson?.id === l.id;
+                      const done = completedSet.has(l.id);
+                      return (
+                        <li>
+                          <a
+                            href={`/mi-aula/curso/${course.slug}/?leccion=${l.id}`}
+                            class={`lesson-link ${active ? 'is-active' : ''} ${done ? 'is-done' : ''}`}
+                          >
+                            <span class="check">{done ? '✓' : '○'}</span>
+                            <span class="l-title">{l.title}</span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })
+          )}
+        </aside>
+
+        <!-- Contenido de la clase -->
+        <div class="lesson-stage">
+          {!activeLesson ? (
+            <div class="stage-empty">
+              <p>Seleccioná una clase del temario o esperá a que se publiquen las lecciones.</p>
+            </div>
+          ) : (
+            <>
+              <div class="lesson-head">
+                <h2>{activeLesson.title}</h2>
+                <button
+                  type="button"
+                  id="toggle-complete-btn"
+                  class={`btn-angeles ${isCompleted ? 'btn-angeles--light' : ''}`}
+                  data-lesson-id={activeLesson.id}
+                  data-completed={String(isCompleted)}
+                >
+                  {isCompleted ? '✓ Clase completada' : 'Marcar como completada'}
+                </button>
+              </div>
+
+              {youtubeId && (
+                <div class="video-frame">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1`}
+                    title={activeLesson.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                  ></iframe>
+                </div>
+              )}
+
+              {activeLesson.description && (
+                <div class="lesson-desc">
+                  <p>{activeLesson.description}</p>
+                </div>
+              )}
+
+              {activeLesson.pdf_storage_path && (
+                <div class="pdf-box" data-pdf-lesson={activeLesson.id} oncontextmenu="return false;">
+                  <div class="pdf-toolbar">
+                    <strong>Material de lectura (solo lectura online)</strong>
+                    <div class="pdf-controls">
+                      <button type="button" id="pdf-prev">← Anterior</button>
+                      <span id="pdf-page-info">Cargando...</span>
+                      <button type="button" id="pdf-next">Siguiente →</button>
+                    </div>
+                  </div>
+                  <div class="pdf-canvas-wrap">
+                    <canvas id="pdf-canvas"></canvas>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  // Toggle lesson completion
+  const completeBtn = document.getElementById('toggle-complete-btn');
+  if (completeBtn) {
+    completeBtn.addEventListener('click', async () => {
+      const lessonId = completeBtn.dataset.lessonId;
+      const nextState = completeBtn.dataset.completed !== 'true';
+      completeBtn.disabled = true;
+      try {
+        const res = await fetch('/api/campus/progress/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lessonId, completed: nextState }),
+        });
+        if (res.ok) window.location.reload();
+      } finally {
+        completeBtn.disabled = false;
+      }
+    });
+  }
+
+  // Protected PDF.js canvas reader (replaces Real3D Flipbook, no download button)
+  const pdfBox = document.querySelector('[data-pdf-lesson]');
+  if (pdfBox) {
+    (async () => {
+      const lessonId = pdfBox.dataset.pdfLesson;
+      const info = document.getElementById('pdf-page-info');
+      const canvas = document.getElementById('pdf-canvas');
+      const ctx = canvas.getContext('2d');
+      try {
+        const res = await fetch(`/api/campus/pdf-url/?lessonId=${encodeURIComponent(lessonId)}`);
+        const data = await res.json();
+        if (!res.ok || !data.url) throw new Error(data.error || 'No se pudo cargar el PDF');
+
+        const pdfjsLib = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs');
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs';
+
+        const pdfDoc = await pdfjsLib.getDocument(data.url).promise;
+        let pageNum = 1;
+
+        const renderPage = async (num) => {
+          const page = await pdfDoc.getPage(num);
+          const viewport = page.getViewport({ scale: 1.4 });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          info.textContent = `Página ${num} de ${pdfDoc.numPages}`;
+        };
+
+        document.getElementById('pdf-prev')?.addEventListener('click', () => {
+          if (pageNum > 1) {
+            pageNum -= 1;
+            renderPage(pageNum);
+          }
+        });
+        document.getElementById('pdf-next')?.addEventListener('click', () => {
+          if (pageNum < pdfDoc.numPages) {
+            pageNum += 1;
+            renderPage(pageNum);
+          }
+        });
+
+        await renderPage(pageNum);
+      } catch (err) {
+        info.textContent = err.message || 'Error al cargar el material.';
+      }
+    })();
+  }
+</script>
+
+<style>
+  .player-wrap {
+    padding: 36px 0 70px;
+  }
+  .player-top {
+    margin-bottom: 26px;
+  }
+  .back-link {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #c97e9f;
+    margin-bottom: 8px;
+  }
+  .player-top h1 {
+    margin: 0;
+    font-size: clamp(22px, 2.8vw, 32px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .player-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  .curriculum {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 20px;
+  }
+  .curriculum h2 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mod-group {
+    margin-bottom: 18px;
+  }
+  .mod-group h3 {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #262626;
+  }
+  .mod-group ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .lesson-link {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 8px 10px;
+    font-size: 14px;
+    line-height: 1.4;
+    background: #f9f7f4;
+    border-left: 3px solid transparent;
+  }
+  .lesson-link.is-active {
+    background: #f1e8e7;
+    border-left-color: #d78e8e;
+    font-weight: 600;
+    color: #262626;
+  }
+  .lesson-link.is-done .check {
+    color: #2f7d4a;
+    font-weight: 700;
+  }
+  .lesson-stage {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 26px;
+  }
+  .lesson-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .lesson-head h2 {
+    margin: 0;
+    font-size: 22px;
+    color: #262626;
+  }
+  .video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    margin-bottom: 22px;
+  }
+  .video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .pdf-box {
+    margin-top: 24px;
+    border: 1px solid #eadede;
+    background: #f4f1eb;
+    user-select: none;
+  }
+  .pdf-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #d78e8e;
+    color: #ffffff;
+    font-size: 14px;
+  }
+  .pdf-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pdf-controls button {
+    background: #f4f1eb;
+    color: #262626;
+    border: none;
+    padding: 6px 12px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pdf-canvas-wrap {
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    overflow: auto;
+  }
+  #pdf-canvas {
+    max-width: 100%;
+    height: auto;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+  }
+  @media (max-width: 960px) {
+    .player-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

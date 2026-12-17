@@ -1,0 +1,516 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const porQue = [
+  {
+    title: 'Equilibrio personal',
+    text: 'El Número Kua te revela cómo equilibrar tu entorno y tu energía personal para vivir en armonía contigo y con los demás.',
+  },
+  {
+    title: 'Aumento de la prosperidad',
+    text: 'Conoce las áreas de tu vida donde la energía fluye mejor, para atraer éxito y oportunidades de abundancia.',
+  },
+  {
+    title: 'Mejora de relaciones',
+    text: 'Descubre cómo la energía de tu número Kua puede mejorar tus relaciones personales y crear conexiones más auténticas y positivas.',
+  },
+  {
+    title: 'Salud y bienestar',
+    text: 'El Número Kua te ayudará a identificar los lugares y orientaciones para trabajar y descansar, que benefician tu salud física y mental, creando un entorno más saludable.',
+  },
+];
+
+const queAprenderas = [
+  {
+    title: 'Cómo calcular tu Número Kua',
+    text: 'Aprende paso a paso cómo obtener tu número y el de tus seres queridos.',
+  },
+  {
+    title: 'Entender las direcciones favorables y desfavorables',
+    text: 'Descubre cuáles son las mejores orientaciones para ti, según tu número Kua, para potenciar aspectos clave como la salud, las relaciones y el éxito.',
+  },
+  {
+    title: 'Aplicación práctica en tu hogar y trabajo',
+    text: 'Aprende cómo aplicar el Feng Shui y tu Número Kua en la disposición de los espacios de tu vida diaria.',
+  },
+  {
+    title: 'Cómo equilibrar energías diferentes en un hogar',
+    text: 'Estrategias para armonizar cuando convives con personas de Kua diferentes.',
+  },
+];
+
+const testimonios = [
+  {
+    quote: '“Aplicar lo que aprendí sobre mi Número Kua me ha permitido sentirme más en equilibrio y atraer oportunidades de crecimiento en mi negocio.”',
+    author: 'Lisandro',
+    role: 'Emprendedor',
+  },
+  {
+    quote: '“Aplicar el número Kua en mis hijos les permitió obtener más concentración y buenos resultados en sus estudios.”',
+    author: 'Natalia',
+    role: 'Consultante de Feng Shui',
+  },
+  {
+    quote: '“El cambiar la orientación de las camas y quitar los espejos nos brindó muchas mejoras, mejor descanso y no más pesadillas en mis hijos.”',
+    author: 'Emilia',
+    role: 'Emprendedora',
+  },
+];
+---
+
+<BaseLayout
+  title="Masterclass: Descubre tu Número Kua — Ángeles Achilles"
+  description="Aprende a equilibrar tu vida, mejorar tus relaciones y atraer abundancia con la energía de tu número Kua."
+>
+  <!-- 1. HERO -->
+  <section class="mc-hero">
+    <div class="container mc-hero-grid">
+      <div>
+        <span class="mc-tag">MASTERCLASS</span>
+        <h1>Descubre tu Número Kua y transforma tu energía personal</h1>
+        <p class="mc-sub">
+          Aprende a equilibrar tu vida, mejorar tus relaciones y atraer abundancia con la energía de tu número Kua.
+        </p>
+        <a href="#inscripciones" class="btn-angeles">Me interesa saber más</a>
+      </div>
+      <div class="mc-hero-img">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/12/FENG-SHUI-MASTERCLASS.jpg"
+          alt="Masterclass Número Kua — Ángeles Achilles"
+          loading="eager"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. INTRO -->
+  <section class="mc-intro">
+    <div class="container mc-intro-grid">
+      <div>
+        <h2>¿Sabías que cada persona tiene un Número Kua único?</h2>
+        <p>
+          El Feng Shui es una práctica ancestral que utiliza el equilibrio y la armonía de los espacios para mejorar tu vida; <strong>saber ubicarnos es muy importante para atraer energías benéficas en todas las áreas de nuestra vida.</strong>
+        </p>
+        <p>
+          ¿Sabías que cada persona tiene un Número Kua único que puede influir en la energía de su vida? En esta masterclass, aprenderás a descubrir tu número y cómo usarlo para manifestar prosperidad, salud y armonía.
+        </p>
+        <a href="#inscripciones" class="btn-angeles">Quiero registrarme en la Masterclass</a>
+      </div>
+      <div class="mc-intro-img">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2025/01/Angeles-Achilles-masterclass.jpg"
+          alt="Ángeles Achilles Masterclass"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. POR QUÉ CONOCER TU NÚMERO KUA -->
+  <section class="mc-why">
+    <div class="container">
+      <h2 class="mc-title">¿Por qué conocer tu Número Kua?</h2>
+      <div class="mc-grid-4">
+        {porQue.map((item) => (
+          <article class="mc-card">
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. QUÉ APRENDERÁS -->
+  <section class="mc-learn">
+    <div class="container">
+      <h2 class="mc-title">¿Qué aprenderás en esta masterclass?</h2>
+      <div class="mc-grid-2">
+        {queAprenderas.map((item, i) => (
+          <article class="mc-learn-card">
+            <span class="mc-num">0{i + 1}</span>
+            <div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div class="text-center" style="margin-top:34px;">
+        <a href="#inscripciones" class="btn-angeles">Quiero registrarme en la Masterclass</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. TRANSFORMACIONES REALES -->
+  <section class="mc-testimonios">
+    <div class="container mc-test-inner">
+      <h2 class="mc-title mc-title--white">Transformaciones reales</h2>
+      <div class="mc-test-grid">
+        {testimonios.map((t) => (
+          <blockquote class="mc-quote">
+            <p>{t.quote}</p>
+            <footer>
+              <strong>{t.author}</strong> — <span>{t.role}</span>
+            </footer>
+          </blockquote>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. RESERVA TU LUGAR + FORMULARIO -->
+  <section id="inscripciones" class="mc-register">
+    <div class="container mc-reg-grid">
+      <div class="mc-reg-copy">
+        <h2>Reserva tu lugar ahora y empieza tu transformación</h2>
+        <p>
+          El Feng Shui es una filosofía milenaria integral porque considera las energías del cielo, de la tierra y del hombre, las cuales deben fluir en armonía; nos acerca a la naturaleza y a nuestra verdadera esencia.
+        </p>
+        <p>
+          <strong>Gozar de una vida plena y armoniosa no es privilegio de unos pocos, es un derecho divino para todos</strong>, solo debes conectar y comprender que eres parte de ese todo.
+        </p>
+        <p class="mc-cta-note">
+          Descubrir tu Número Kua es el primer paso para desbloquear el flujo de energía positiva en tu vida. ¡Hazlo ahora y empieza a manifestar la vida que deseas! <strong>¡Oriéntate ya!</strong>
+        </p>
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/12/ANGELES.jpg"
+          alt="Ángeles Achilles"
+          class="mc-angeles-photo"
+          loading="lazy"
+        />
+      </div>
+
+      <div class="mc-form-box">
+        <h3>Inscripciones</h3>
+        <p>Inscribite en la Masterclass llenando el siguiente formulario</p>
+        <form class="mc-form" data-mc-form>
+          <label>
+            Nombre
+            <input type="text" name="firstName" required autocomplete="given-name" />
+          </label>
+          <label>
+            Apellido
+            <input type="text" name="lastName" required autocomplete="family-name" />
+          </label>
+          <label>
+            Correo electrónico
+            <input type="email" name="email" required autocomplete="email" />
+          </label>
+          <label>
+            País
+            <input type="text" name="country" required autocomplete="country-name" placeholder="Ej. Argentina" />
+          </label>
+          <button type="submit" class="btn-angeles" style="width:100%;">Quiero registrarme en la masterclass</button>
+          <p class="mc-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  const mcForm = document.querySelector('[data-mc-form]');
+  if (mcForm) {
+    mcForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = mcForm.querySelector('.mc-status');
+      const btn = mcForm.querySelector('button[type="submit"]');
+      const fd = new FormData(mcForm);
+      const payload = {
+        name: `${fd.get('firstName') || ''} ${fd.get('lastName') || ''}`.trim(),
+        email: fd.get('email'),
+        country: fd.get('country'),
+        source: 'masterclass-numero-kua',
+      };
+      btn.disabled = true;
+      status.textContent = 'Enviando inscripción...';
+      try {
+        const res = await fetch('/api/subscribe/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Error al enviar');
+        status.textContent = '¡Inscripción confirmada! Revisá tu correo electrónico.';
+        mcForm.reset();
+        if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { content_name: 'masterclass-numero-kua' });
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_label: 'masterclass-numero-kua' });
+      } catch (err) {
+        status.textContent = err.message || 'No pudimos completar tu inscripción.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .mc-hero {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/flores-sakura-scaled.jpg?fit=2560%2C1709&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(50px, 6vw, 84px) 0;
+  }
+  .mc-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(244, 241, 235, 0.86);
+  }
+  .mc-hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .mc-tag {
+    display: inline-block;
+    background: #d78e8e;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    margin-bottom: 16px;
+  }
+  .mc-hero h1 {
+    margin: 0 0 18px;
+    font-size: clamp(26px, 3vw, 38px);
+    font-weight: 500;
+    line-height: 1.25;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-sub {
+    font-size: 17px;
+    margin: 0 0 26px;
+    color: #6a6a6a;
+  }
+  .mc-hero-img img {
+    width: 100%;
+    border-radius: 6px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+  }
+
+  .mc-intro {
+    background: #ffffff;
+    padding: clamp(54px, 6vw, 84px) 0;
+  }
+  .mc-intro-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .mc-intro h2 {
+    margin: 0 0 18px;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-intro-img img {
+    width: 100%;
+    border-radius: 6px;
+  }
+
+  .mc-why {
+    background: #f2e8e7;
+    padding: clamp(54px, 6vw, 80px) 0;
+  }
+  .mc-title {
+    margin: 0 0 36px;
+    text-align: center;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-title--white {
+    color: #ffffff;
+  }
+  .mc-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .mc-card {
+    background: #ffffff;
+    padding: 26px 22px;
+    border-top: 3px solid #d78e8e;
+  }
+  .mc-card h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-card p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 24px;
+  }
+
+  .mc-learn {
+    background: #f4f1eb;
+    padding: clamp(54px, 6vw, 80px) 0;
+  }
+  .mc-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .mc-learn-card {
+    background: #ffffff;
+    padding: 26px;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    border: 1px solid #eadede;
+  }
+  .mc-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: #d78e8e;
+    line-height: 1;
+  }
+  .mc-learn-card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    color: #262626;
+  }
+  .mc-learn-card p {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .mc-testimonios {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/12/testimonios.jpg?fit=1920%2C1280&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(56px, 6vw, 84px) 0;
+  }
+  .mc-testimonios::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(215, 142, 142, 0.82);
+  }
+  .mc-test-inner {
+    position: relative;
+    z-index: 1;
+  }
+  .mc-test-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .mc-quote {
+    margin: 0;
+    background: rgba(255, 255, 255, 0.94);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .mc-quote p {
+    font-family: var(--font-quote);
+    font-style: italic;
+    font-size: 16px;
+    color: #262626;
+    margin: 0 0 18px;
+  }
+  .mc-quote footer {
+    font-size: 14px;
+    color: #d78e8e;
+  }
+
+  .mc-register {
+    background: #ffffff;
+    padding: clamp(56px, 6vw, 88px) 0;
+  }
+  .mc-reg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+    align-items: start;
+  }
+  .mc-reg-copy h2 {
+    margin: 0 0 16px;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-cta-note {
+    color: #ca7d9e;
+    font-style: italic;
+  }
+  .mc-angeles-photo {
+    margin-top: 20px;
+    max-height: 320px;
+    width: auto;
+    border-radius: 6px;
+  }
+  .mc-form-box {
+    background: #f4f1eb;
+    border: 1px solid #eadede;
+    padding: 34px 28px;
+  }
+  .mc-form-box h3 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .mc-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .mc-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+    color: #d78e8e;
+    font-weight: 500;
+  }
+  .mc-form input {
+    height: 46px;
+    padding: 10px 14px;
+    border: 1px solid rgba(193, 140, 140, 0.45);
+    background: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  .mc-status {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: #262626;
+    min-height: 20px;
+  }
+
+  @media (max-width: 1024px) {
+    .mc-grid-4 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .mc-test-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 860px) {
+    .mc-hero-grid,
+    .mc-intro-grid,
+    .mc-grid-2,
+    .mc-grid-4,
+    .mc-reg-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

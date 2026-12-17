@@ -1,0 +1,405 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/navigation';
+
+const incluye = [
+  'Clases online',
+  'Acceso a clases grabadas para ver a tu ritmo',
+  'Aplicación práctica sobre el plano de tu casa.',
+  'Material complementario de lectura.',
+  'Meditaciones',
+];
+
+const modulos = [
+  'Principios fundamentales del Feng Shui',
+  'Los cinco elementos del Wu-Xing',
+  'Las figuras celestiales',
+  'El Pakua y su aplicación en el plano de tu casa',
+  'Feng Shui habitación por habitación',
+  'Curas y activaciones',
+];
+
+const logros = [
+  'Sentirás una conexión más profunda con tu casa y contigo misma',
+  'Comprenderás cómo fluye la energía en tu entorno',
+  'Aprenderás a equilibrar los elementos para crear armonía',
+  'Activarás todas las áreas de tu vida.',
+  'Experimentarás una transformación real desde lo interno hacia lo externo',
+];
+---
+
+<BaseLayout
+  title="Curso Online Tu Casa, Tu Aliada — Feng Shui Esencial | Ángeles Achilles"
+  description="Aprende a conectar con el alma de tu hogar, armonizar tus espacios y transformar tu energía y tu vida."
+>
+  <!-- 1. HERO -->
+  <section class="tc-hero">
+    <div class="container tc-hero-inner">
+      <span class="tc-kicker">Curso Online</span>
+      <h1>Tu casa tu aliada</h1>
+      <p class="tc-subtag">FENG SHUI ESENCIAL</p>
+      <p class="tc-lead">
+        Aprende a conectar con el alma de tu hogar, armonizar tus espacios y transformar tu energía y tu vida.
+      </p>
+      <a href="#inversion" class="btn-angeles">Quiero transformar mi casa</a>
+    </div>
+  </section>
+
+  <!-- 2. CREADO POR + MENSAJE -->
+  <section class="tc-intro">
+    <div class="container tc-two">
+      <div class="tc-photo-frame">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2025/11/Angeles-1-e1763662539282.jpg?fit=350%2C427&ssl=1"
+          alt="Creado por Ángeles Achilles"
+          loading="lazy"
+        />
+      </div>
+      <div>
+        <span class="tc-eyebrow">Creado por Ángeles Achilles</span>
+        <h2>Conecta, armoniza y potencia tu espacio y tu vida con Feng Shui… Te propongo soñar creando tu lugar sano y radiante</h2>
+        <p>
+          Es un curso diseñado con mucho amor, basado desde la experiencia personal para que puedas conectar con el alma de tu casa y armonizarla, transformando tu espacio y tu vida.
+        </p>
+        <p>
+          Tu hogar no es solo el lugar donde vives. Es un espejo de tu interior, de tu historia y de tus sueños. A través del Feng Shui, aprenderás a leer su energía, comprender sus mensajes y convertirlo en un verdadero aliado de tu bienestar.
+        </p>
+        <p class="tc-highlight">
+          Cuando armonizas tu casa, armonizas tu vida. Y cada rincón comienza a acompañarte en el camino hacia tu propósito.
+        </p>
+        <a href="/programa-tu-casa-tu-aliada/" class="btn-angeles">Solicitar el programa del curso</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DESCUBRE CÓMO HACERLO PASO A PASO (INCLUYE) -->
+  <section class="tc-paso">
+    <div class="container tc-two">
+      <div>
+        <span class="tc-eyebrow">Un recorrido de autoconocimiento y energía</span>
+        <h2>Descubre cómo hacerlo paso a paso</h2>
+        <p>
+          Tu Casa, tu Aliada es un curso online diseñado con amor, basado en mi experiencia personal y profesional en Feng Shui. Cada módulo te guiará para mirar tu casa con una nueva perspectiva, entendiendo cómo cada espacio refleja tu energía y cómo transformarlo para que te acompañe en tus metas y deseos.
+        </p>
+        <h3>Incluye:</h3>
+        <ul class="tc-list">
+          {incluye.map((item) => (
+            <li><span>✓</span> {item}</li>
+          ))}
+        </ul>
+      </div>
+      <div class="tc-media">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2025/11/Curso-tu-casa-tu-Aliada-4.jpg"
+          alt="Curso Tu Casa Tu Aliada"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TEMARIO / MÓDULOS -->
+  <section class="tc-modulos">
+    <div class="container">
+      <div class="text-center max-w-720" style="margin-bottom:36px;">
+        <h2>Comienza hoy tu transformación</h2>
+        <p>Cada contenido está creado estratégicamente para guiarte en un proceso de aprendizaje fluido y transformador:</p>
+      </div>
+      <div class="tc-mod-grid">
+        {modulos.map((mod, idx) => (
+          <article class="tc-mod-card">
+            <span class="tc-mod-num">0{idx + 1}</span>
+            <h3>{mod}</h3>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. LO QUE VAS A LOGRAR -->
+  <section class="tc-logros">
+    <div class="container tc-two">
+      <div class="tc-media">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2025/11/Curso-tu-casa-tu-Aliada-5.jpg"
+          alt="Transformación con Feng Shui"
+          loading="lazy"
+        />
+      </div>
+      <div>
+        <h2>Lo que vas a lograr al completar este curso</h2>
+        <ul class="tc-list">
+          {logros.map((item) => (
+            <li><span>✓</span> {item}</li>
+          ))}
+        </ul>
+        <div style="margin-top:26px;">
+          <a href="#inversion" class="btn-angeles">Quiero vivir esta transformación</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. SOBRE ÁNGELES -->
+  <section class="tc-about">
+    <div class="container tc-two">
+      <div>
+        <span class="tc-eyebrow">Consultora y formadora en Feng Shui</span>
+        <h2>Creado por Ángeles Achilles</h2>
+        <p>
+          Mi propósito es acompañarte a reconectar con la energía de tu hogar, descubrir su poder transformador y ayudarte a crear espacios que vibren en armonía con tu esencia.
+        </p>
+        <p>
+          A lo largo de estos años, he acompañado a las personas a transformar sus casas y su energía. Hoy te invito a comenzar este viaje conmigo, para que tu casa se convierta en tu mayor fuente de bienestar y equilibrio.
+        </p>
+      </div>
+      <div class="tc-photo-frame">
+        <img
+          src="https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2025/11/Angeles-2-e1763662761588.jpg?fit=350%2C373&ssl=1"
+          alt="Ángeles Achilles formadora en Feng Shui"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. INVERSIÓN -->
+  <section id="inversion" class="tc-inversion">
+    <div class="container tc-inv-inner">
+      <span class="tc-eyebrow" style="color:#ffffff;">Tu casa puede ser tu mejor aliada</span>
+      <h2>¿Empezamos?</h2>
+      <p>
+        No esperes el momento perfecto: créalo en tu propio espacio. Comienza hoy este viaje de autoconocimiento y transformación energética.
+      </p>
+      <div class="tc-price-box">
+        <span>Inversión</span>
+        <strong>$290.000.- 🇦🇷</strong>
+        <small>Exterior: US$ 290 (PayPal)</small>
+      </div>
+      <a
+        href={`${SITE_CONFIG.whatsappUrl}?text=Hola%20%C3%81ngeles,%20quiero%20inscribirme%20al%20curso%20Tu%20Casa,%20tu%20Aliada`}
+        target="_blank"
+        rel="noopener"
+        class="btn-angeles btn-angeles--light"
+      >
+        Inscribirme ahora al curso “Tu Casa, tu Aliada”
+      </a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tc-hero {
+    position: relative;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2025/11/Curso-tu-casa-tu-Aliada-.jpg?fit=2048%2C1152&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(72px, 9vw, 120px) 0;
+    text-align: center;
+  }
+  .tc-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(244, 241, 235, 0.8);
+  }
+  .tc-hero-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 820px;
+  }
+  .tc-kicker {
+    display: inline-block;
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #c97e9f;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .tc-hero h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-serif);
+    font-size: clamp(32px, 4.8vw, 56px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .tc-subtag {
+    margin: 0 0 18px;
+    font-size: 16px;
+    letter-spacing: 4px;
+    font-weight: 600;
+    color: #6a6a6a;
+  }
+  .tc-lead {
+    font-size: 18px;
+    color: #262626;
+    margin: 0 0 28px;
+  }
+
+  .tc-intro,
+  .tc-logros {
+    background: #ffffff;
+    padding: clamp(54px, 6vw, 84px) 0;
+  }
+  .tc-paso,
+  .tc-about {
+    background: #f4f1eb;
+    padding: clamp(54px, 6vw, 84px) 0;
+  }
+  .tc-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+    align-items: center;
+  }
+  .tc-eyebrow {
+    display: inline-block;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #c97e9f;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .tc-two h2,
+  .tc-modulos h2 {
+    margin: 0 0 18px;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .tc-highlight {
+    color: #ca7d9e;
+    font-style: italic;
+    font-weight: 600;
+    margin-bottom: 24px;
+  }
+  .tc-photo-frame {
+    display: flex;
+    justify-content: center;
+  }
+  .tc-photo-frame img {
+    border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+    max-width: 360px;
+    width: 100%;
+  }
+  .tc-media img {
+    width: 100%;
+    border-radius: 6px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+  }
+  .tc-list {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .tc-list li {
+    display: flex;
+    gap: 10px;
+    color: #6a6a6a;
+  }
+  .tc-list span {
+    color: #d78e8e;
+    font-weight: 700;
+  }
+
+  .tc-modulos {
+    background: #f2e8e7;
+    padding: clamp(54px, 6vw, 84px) 0;
+  }
+  .tc-mod-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+  }
+  .tc-mod-card {
+    background: #ffffff;
+    padding: 28px 24px;
+    border-top: 3px solid #d78e8e;
+  }
+  .tc-mod-num {
+    display: block;
+    font-size: 26px;
+    font-weight: 700;
+    color: #d78e8e;
+    margin-bottom: 10px;
+  }
+  .tc-mod-card h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: #262626;
+  }
+
+  .tc-inversion {
+    position: relative;
+    background-color: #d78e8e;
+    background-image: url('https://i0.wp.com/angelesachilles.com.ar/wp-content/uploads/2024/02/manos-con-energia-con-fondo.jpg?fit=1920%2C900&ssl=1');
+    background-size: cover;
+    background-position: center;
+    padding: clamp(60px, 7vw, 96px) 0;
+    text-align: center;
+    color: #ffffff;
+  }
+  .tc-inversion::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(175, 64, 64, 0.72) 0%, rgba(215, 142, 142, 0.85) 100%);
+  }
+  .tc-inv-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .tc-inv-inner h2 {
+    margin: 0;
+    font-size: clamp(26px, 3vw, 38px);
+    color: #ffffff;
+    text-transform: uppercase;
+  }
+  .tc-inv-inner p {
+    margin: 0;
+    color: #ffffff;
+  }
+  .tc-price-box {
+    background: rgba(244, 241, 235, 0.96);
+    color: #262626;
+    padding: 22px 42px;
+    margin: 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tc-price-box span {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #c97e9f;
+    font-weight: 600;
+  }
+  .tc-price-box strong {
+    font-size: 32px;
+    color: #262626;
+  }
+  .tc-price-box small {
+    color: #6a6a6a;
+  }
+
+  @media (max-width: 900px) {
+    .tc-two,
+    .tc-mod-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,122 @@
+---
+interface Props {
+  source: string;
+  buttonLabel?: string;
+  showMessage?: boolean;
+  successMessage?: string;
+}
+
+const {
+  source,
+  buttonLabel = 'Enviar',
+  showMessage = false,
+  successMessage = '¡Gracias! Recibimos tus datos correctamente.',
+} = Astro.props;
+---
+
+<form class="lead-form" data-lead-form data-source={source} data-success={successMessage}>
+  <div class="field">
+    <label>Nombre</label>
+    <input type="text" name="name" required placeholder="Tu nombre" autocomplete="name" />
+  </div>
+  <div class="field">
+    <label>Email</label>
+    <input type="email" name="email" required placeholder="tu@email.com" autocomplete="email" />
+  </div>
+  {showMessage && (
+    <div class="field">
+      <label>Consulta</label>
+      <textarea name="message" rows="4" placeholder="Contame sobre tu espacio o consulta..."></textarea>
+    </div>
+  )}
+  <button type="submit" class="btn btn--primary">{buttonLabel}</button>
+  <p class="form-status" aria-live="polite"></p>
+</form>
+
+<script is:inline>
+  document.querySelectorAll('[data-lead-form]').forEach((form) => {
+    if (form.dataset.bound) return;
+    form.dataset.bound = '1';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = form.querySelector('.form-status');
+      const btn = form.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.source = form.dataset.source;
+      btn.disabled = true;
+      status.textContent = 'Enviando...';
+      status.className = 'form-status';
+      try {
+        const res = await fetch('/api/subscribe/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Error al enviar');
+        status.textContent = form.dataset.success;
+        status.className = 'form-status is-ok';
+        form.reset();
+        if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { content_name: data.source });
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_label: data.source });
+      } catch (err) {
+        status.textContent = err.message || 'No pudimos enviar el formulario. Probá de nuevo.';
+        status.className = 'form-status is-err';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .lead-form {
+    display: grid;
+    gap: 14px;
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--text-main);
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    outline: 2px solid rgba(216, 143, 143, 0.35);
+    border-color: var(--accent-rose);
+  }
+
+  .form-status {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    min-height: 1.2em;
+  }
+
+  .form-status.is-ok {
+    color: #2f6f44;
+  }
+
+  .form-status.is-err {
+    color: #b42318;
+  }
+</style>
