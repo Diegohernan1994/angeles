@@ -1,0 +1,334 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PRODUCTS, formatARS, formatUSD } from '../../data/catalog';
+import { createSupabaseServerClient, isSupabaseConfigured } from '../../lib/supabase';
+
+export const prerender = false;
+
+const rawSlug = (Astro.params.slug || '').trim().toLowerCase();
+
+const COURSE_SLUG_ALIASES: Record<string, string> = {
+  'curso-tu-casa-tu-aliada-feng-shui-edicion-2-sincronico':
+    'curso-tu-casa-tu-aliada-edicion-2-sincronico',
+  'tu-casa-tu-aliada': 'curso-tu-casa-tu-aliada-edicion-2-sincronico',
+  'programa-tu-casa-tu-aliada': 'curso-asincronico-tu-casa-tu-aliada',
+  'radiestesia': 'curso-radiestesia',
+};
+
+const slug = COURSE_SLUG_ALIASES[rawSlug] || rawSlug;
+
+let product: {
+  id?: string;
+  slug: string;
+  title: string;
+  short_description: string;
+  price_ars: number;
+  price_usd: number;
+  image_url: string;
+  landing_url: string;
+} | null = null;
+
+let modules: Array<{ id: string; title: string; sort_order: number }> = [];
+
+if (isSupabaseConfigured() && slug) {
+  const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
+  const { data: prod } = await supabase
+    .from('products')
+    .select('id, slug, title, short_description, price_ars, price_usd, image_url, landing_url')
+    .eq('slug', slug)
+    .eq('category', 'curso')
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (prod) {
+    product = prod;
+  }
+}
+
+if (!product && slug) {
+  const local = PRODUCTS.find((p) => p.category === 'curso' && p.slug === slug);
+  if (local) {
+    product = {
+      slug: local.slug,
+      title: local.title,
+      short_description: local.shortDescription,
+      price_ars: local.priceARS,
+      price_usd: local.priceUSD,
+      image_url: local.image,
+      landing_url: local.landingUrl,
+    };
+  }
+}
+
+if (!product) {
+  return Astro.redirect('/mis-cursos/');
+}
+
+const localMeta = PRODUCTS.find((p) => p.slug === product!.slug);
+const otherCourses = PRODUCTS.filter((p) => p.category === 'curso' && p.slug !== product!.slug);
+---
+
+<BaseLayout
+  title={`${product.title} — Curso Online · Ángeles Achilles`}
+  description={product.short_description}
+>
+  <section class="crs-hero">
+    <div class="container crs-grid">
+      <div class="crs-copy">
+        <span class="crs-eyebrow">{localMeta?.badge || 'Curso Online · Campus Mi Aula'}</span>
+        <h1>{product.title}</h1>
+        <div class="crs-rule"></div>
+        <p class="crs-lead">{product.short_description}</p>
+
+        <div class="crs-price-strip">
+          <div>
+            <small>Argentina (ARS)</small>
+            <strong>{formatARS(Number(product.price_ars))}</strong>
+          </div>
+          <div>
+            <small>Exterior (USD)</small>
+            <strong>{formatUSD(Number(product.price_usd))}</strong>
+          </div>
+        </div>
+
+        <div class="crs-actions">
+          <a href={`/checkout/${product.slug}/?currency=ARS`} class="btn-angeles">
+            Inscribirme (ARS · Mercado Pago)
+          </a>
+          <a href={`/checkout/${product.slug}/?currency=USD`} class="crs-btn-pp">
+            Inscribirme con <strong>PayPal</strong> ({formatUSD(Number(product.price_usd))})
+          </a>
+        </div>
+
+        <div class="crs-sublinks">
+          <a href="/mi-aula/">¿Ya estás inscripto/a? Entrar a Mi Aula →</a>
+          {product.landing_url && (
+            <a href={product.landing_url}>Ver página completa del programa →</a>
+          )}
+        </div>
+      </div>
+
+      <div class="crs-media">
+        <div class="crs-img-wrap">
+          <img src={product.image_url} alt={product.title} loading="eager" />
+        </div>
+        <ul class="crs-includes">
+          <li>✓ Acceso online inmediato en el Campus Mi Aula</li>
+          <li>✓ Clases en video organizadas por módulos</li>
+          <li>✓ Material PDF descargable exclusivo</li>
+          <li>✓ Seguimiento de progreso clase por clase</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {otherCourses.length > 0 && (
+    <section class="crs-more">
+      <div class="container">
+        <h2>Otros cursos disponibles</h2>
+        <div class="crs-more-grid">
+          {otherCourses.map((c) => (
+            <article class="crs-card">
+              <img src={c.image} alt={c.title} loading="lazy" />
+              <div class="crs-card-body">
+                {c.badge && <span class="crs-badge">{c.badge}</span>}
+                <h3>{c.title}</h3>
+                <p>{c.shortDescription}</p>
+                <div class="crs-card-foot">
+                  <strong>{formatARS(c.priceARS)}</strong>
+                  <a href={`/cursos/${c.slug}/`} class="btn-angeles crs-card-btn">Ver curso</a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .crs-hero {
+    padding: 56px 0 72px;
+  }
+  .crs-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .crs-eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #d78e8e;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .crs-copy h1 {
+    margin: 0;
+    font-size: clamp(26px, 3.2vw, 36px);
+    font-weight: 400;
+    color: #262626;
+    line-height: 1.28;
+  }
+  .crs-rule {
+    width: 120px;
+    height: 2px;
+    background: #d78e8e;
+    margin: 20px 0;
+  }
+  .crs-lead {
+    margin: 0 0 26px;
+    font-size: 16px;
+    line-height: 1.75;
+    color: #5c5550;
+  }
+
+  .crs-price-strip {
+    display: inline-flex;
+    gap: 32px;
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    padding: 16px 24px;
+    margin-bottom: 24px;
+  }
+  .crs-price-strip small {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #8a7f78;
+  }
+  .crs-price-strip strong {
+    font-size: 22px;
+    color: #262626;
+  }
+
+  .crs-actions {
+    display: grid;
+    gap: 12px;
+    max-width: 390px;
+    margin-bottom: 20px;
+  }
+  .crs-btn-pp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 22px;
+    background: #ffc439;
+    color: #1f2a44;
+    border: 1px solid #f0b429;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .crs-sublinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 13.5px;
+    color: #8a7f78;
+  }
+  .crs-sublinks a {
+    text-decoration: underline;
+  }
+  .crs-sublinks a:hover {
+    color: #d78e8e;
+  }
+
+  .crs-media {
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    padding: 20px;
+  }
+  .crs-img-wrap img {
+    width: 100%;
+    object-fit: cover;
+    margin-bottom: 18px;
+  }
+  .crs-includes {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 13.5px;
+    color: #4a4a4a;
+  }
+
+  .crs-more {
+    padding: 56px 0 80px;
+    background: #f1e8e7;
+  }
+  .crs-more h2 {
+    margin: 0 0 26px;
+    font-size: 22px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .crs-more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+  .crs-card {
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    display: flex;
+    flex-direction: column;
+  }
+  .crs-card img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+  }
+  .crs-card-body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .crs-badge {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #d78e8e;
+    font-weight: 600;
+  }
+  .crs-card-body h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    color: #262626;
+  }
+  .crs-card-body p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .crs-card-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .crs-card-btn {
+    padding: 10px 18px;
+    font-size: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .crs-grid,
+    .crs-more-grid {
+      grid-template-columns: 1fr;
+    }
+    .crs-actions {
+      max-width: 100%;
+    }
+  }
+</style>

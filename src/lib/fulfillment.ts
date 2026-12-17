@@ -163,7 +163,7 @@ export async function fulfillPaidOrder(params: {
       const msg = buildAsesoriaConfirmationEmail({
         customerName,
         productTitle: product.title,
-        whatsappUrl: SITE_CONFIG.whatsapp,
+        whatsappUrl: SITE_CONFIG.whatsappUrl,
       });
       const res = await sendEmail({ to: cleanEmail, ...msg });
       emailSent = res.sent;

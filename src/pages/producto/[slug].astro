@@ -1,0 +1,390 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PRODUCTS, formatARS, formatUSD } from '../../data/catalog';
+import { createSupabaseServerClient, isSupabaseConfigured } from '../../lib/supabase';
+
+export const prerender = false;
+
+const rawSlug = (Astro.params.slug || '').trim().toLowerCase();
+
+const SLUG_ALIASES: Record<string, string> = {
+  'curso-tu-casa-tu-aliada-feng-shui-edicion-2-sincronico':
+    'curso-tu-casa-tu-aliada-edicion-2-sincronico',
+};
+const slug = SLUG_ALIASES[rawSlug] || rawSlug;
+
+let product: {
+  slug: string;
+  title: string;
+  short_description: string;
+  category: string;
+  price_ars: number;
+  regular_price_ars?: number | null;
+  price_usd: number;
+  image_url: string;
+  landing_url: string;
+} | null = null;
+
+if (isSupabaseConfigured() && slug) {
+  const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
+  const { data } = await supabase
+    .from('products')
+    .select('slug, title, short_description, category, price_ars, regular_price_ars, price_usd, image_url, landing_url')
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (data) product = data;
+}
+
+if (!product && slug) {
+  const local = PRODUCTS.find((p) => p.slug === slug);
+  if (local) {
+    product = {
+      slug: local.slug,
+      title: local.title,
+      short_description: local.shortDescription,
+      category: local.category,
+      price_ars: local.priceARS,
+      regular_price_ars: local.regularPriceARS ?? null,
+      price_usd: local.priceUSD,
+      image_url: local.image,
+      landing_url: local.landingUrl,
+    };
+  }
+}
+
+if (!product) {
+  return Astro.redirect('/mis-cursos/');
+}
+
+const related = PRODUCTS.filter((p) => p.category === product!.category && p.slug !== product!.slug).slice(0, 3);
+const categoryName =
+  product.category === 'ebook'
+    ? 'E-book Digital'
+    : product.category === 'asesoria'
+      ? 'Asesoría 1:1'
+      : 'Curso Online';
+---
+
+<BaseLayout
+  title={`${product.title} — Ángeles Achilles`}
+  description={product.short_description}
+>
+  <section class="pdp-wrap">
+    <div class="container">
+      <nav class="pdp-crumb" aria-label="Ruta de navegación">
+        <a href="/">Inicio</a>
+        <span>/</span>
+        <a href="/mis-cursos/">Tienda</a>
+        <span>/</span>
+        <span>{product.title}</span>
+      </nav>
+
+      <div class="pdp-grid">
+        <div class="pdp-media">
+          <div class="pdp-img-card">
+            <img src={product.image_url} alt={product.title} loading="eager" />
+          </div>
+        </div>
+
+        <div class="pdp-info">
+          <span class="pdp-cat">{categoryName}</span>
+          <h1>{product.title}</h1>
+          <div class="pdp-rule"></div>
+
+          <p class="pdp-desc">{product.short_description}</p>
+
+          <div class="pdp-prices">
+            <div class="pdp-price-main">
+              {product.regular_price_ars && (
+                <s class="pdp-old">{formatARS(Number(product.regular_price_ars))}</s>
+              )}
+              <strong class="pdp-ars">{formatARS(Number(product.price_ars))}</strong>
+              <span class="pdp-dot" aria-hidden="true"></span>
+              <span class="pdp-usd">{formatUSD(Number(product.price_usd))} USD</span>
+            </div>
+          </div>
+
+          <div class="pdp-cta-stack">
+            <a href={`/checkout/${product.slug}/?currency=ARS`} class="btn-angeles pdp-btn-mp">
+              Comprar en Pesos (Mercado Pago)
+            </a>
+            <a href={`/checkout/${product.slug}/?currency=USD`} class="pdp-btn-pp">
+              Pagar con <strong>PayPal</strong> ({formatUSD(Number(product.price_usd))})
+            </a>
+          </div>
+
+          <ul class="pdp-perks">
+            {product.category === 'ebook' && (
+              <>
+                <li>✓ Entrega inmediata por correo electrónico al acreditarse el pago</li>
+                <li>✓ Formato PDF descargable para leer desde cualquier dispositivo</li>
+              </>
+            )}
+            {product.category === 'asesoria' && (
+              <>
+                <li>✓ Sesión 1:1 online personalizada con Ángeles Achilles</li>
+                <li>✓ Coordinación directa de día y horario por WhatsApp tras la compra</li>
+              </>
+            )}
+            {product.category === 'curso' && (
+              <>
+                <li>✓ Acceso inmediato al Campus Mi Aula al acreditarse el pago</li>
+                <li>✓ Clases en video + material PDF descargable a tu ritmo</li>
+              </>
+            )}
+            <li>✓ Pagos seguros en ARS (Argentina) o USD (Exterior)</li>
+          </ul>
+
+          {product.landing_url && (
+            <a href={product.landing_url} class="pdp-more">
+              Ver presentación completa →
+            </a>
+          )}
+        </div>
+      </div>
+
+      {related.length > 0 && (
+        <div class="pdp-related">
+          <h2>También te puede interesar</h2>
+          <div class="pdp-rel-grid">
+            {related.map((item) => (
+              <article class="pdp-rel-card">
+                <a href={`/producto/${item.slug}/`} class="pdp-rel-img">
+                  <img src={item.image} alt={item.title} loading="lazy" />
+                </a>
+                <div class="pdp-rel-body">
+                  <h3><a href={`/producto/${item.slug}/`}>{item.title}</a></h3>
+                  <div class="pdp-rel-foot">
+                    <strong>{formatARS(item.priceARS)}</strong>
+                    <a href={`/producto/${item.slug}/`} class="pdp-rel-link">Ver producto</a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .pdp-wrap {
+    padding: 36px 0 88px;
+  }
+  .pdp-crumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: #8a7f78;
+    margin-bottom: 32px;
+  }
+  .pdp-crumb a:hover {
+    color: #d78e8e;
+  }
+
+  .pdp-grid {
+    display: grid;
+    grid-template-columns: 0.95fr 1.05fr;
+    gap: 56px;
+    align-items: start;
+  }
+  .pdp-img-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 12px 34px rgba(38, 38, 38, 0.06);
+  }
+  .pdp-img-card img {
+    width: 100%;
+    max-height: 480px;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+
+  .pdp-cat {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #af9888;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .pdp-info h1 {
+    margin: 0;
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 400;
+    color: #262626;
+    line-height: 1.3;
+  }
+  .pdp-rule {
+    width: 100%;
+    max-width: 420px;
+    height: 1px;
+    background: #d78e8e;
+    margin: 22px 0;
+  }
+  .pdp-desc {
+    margin: 0 0 28px;
+    font-size: 16px;
+    line-height: 1.75;
+    color: #c88989;
+    max-width: 480px;
+  }
+
+  .pdp-prices {
+    margin-bottom: 24px;
+  }
+  .pdp-price-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .pdp-old {
+    font-size: 17px;
+    color: #9b928c;
+  }
+  .pdp-ars {
+    font-size: 28px;
+    font-weight: 500;
+    color: #262626;
+  }
+  .pdp-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #d78e8e;
+    display: inline-block;
+  }
+  .pdp-usd {
+    font-size: 16px;
+    color: #6a6a6a;
+    font-weight: 500;
+  }
+
+  .pdp-cta-stack {
+    display: grid;
+    gap: 12px;
+    max-width: 340px;
+    margin-bottom: 28px;
+  }
+  .pdp-btn-mp {
+    width: 100%;
+    padding: 15px 22px;
+    font-size: 13px;
+  }
+  .pdp-btn-pp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 13px 20px;
+    background: #ffc439;
+    color: #1f2a44;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    border: 1px solid #f0b429;
+    transition: filter 0.2s ease;
+  }
+  .pdp-btn-pp:hover {
+    filter: brightness(0.96);
+  }
+
+  .pdp-perks {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px;
+    display: grid;
+    gap: 8px;
+    font-size: 13.5px;
+    color: #5c5550;
+  }
+  .pdp-more {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #d78e8e;
+    text-decoration: underline;
+  }
+
+  .pdp-related {
+    margin-top: 72px;
+    padding-top: 40px;
+    border-top: 1px solid #e6dbd4;
+  }
+  .pdp-related h2 {
+    margin: 0 0 24px;
+    font-size: 22px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .pdp-rel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .pdp-rel-card {
+    background: #ffffff;
+    border: 1px solid #eadfd9;
+    display: flex;
+    flex-direction: column;
+  }
+  .pdp-rel-img {
+    background: #f7f4ee;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+  }
+  .pdp-rel-img img {
+    height: 180px;
+    object-fit: contain;
+  }
+  .pdp-rel-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+  .pdp-rel-body h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: #262626;
+    line-height: 1.4;
+  }
+  .pdp-rel-foot {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  .pdp-rel-link {
+    color: #d78e8e;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  @media (max-width: 900px) {
+    .pdp-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .pdp-cta-stack {
+      max-width: 100%;
+    }
+    .pdp-rel-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
