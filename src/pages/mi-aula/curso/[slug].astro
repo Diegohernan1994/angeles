@@ -204,6 +204,7 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
     background: #ffffff;
     border: 1px solid #eadede;
     padding: 20px;
+    min-width: 0;
   }
   .curriculum h2 {
     margin: 0 0 16px;
@@ -252,6 +253,7 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
     background: #ffffff;
     border: 1px solid #eadede;
     padding: 26px;
+    min-width: 0;
   }
   .lesson-head {
     display: flex;
@@ -269,64 +271,40 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
   .video-frame {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    height: 0;
+    padding-bottom: 56.25%;
     background: #000;
     margin-bottom: 22px;
+    overflow: hidden;
   }
   .video-frame iframe {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
     border: 0;
-  }
-  .pdf-box {
-    margin-top: 24px;
-    border: 1px solid #eadede;
-    background: #f4f1eb;
-    user-select: none;
-  }
-  .pdf-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 12px 16px;
-    background: #d78e8e;
-    color: #ffffff;
-    font-size: 14px;
-  }
-  .pdf-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .pdf-controls button {
-    background: #f4f1eb;
-    color: #262626;
-    border: none;
-    padding: 6px 12px;
-    font-family: var(--font-sans);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .pdf-canvas-wrap {
-    padding: 16px;
-    display: flex;
-    justify-content: center;
-    overflow: auto;
-  }
-  #pdf-canvas {
-    max-width: 100%;
-    height: auto;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-    background: #ffffff;
   }
   @media (max-width: 960px) {
     .player-grid {
       grid-template-columns: 1fr;
+    }
+    .lesson-stage {
+      order: 1;
+      padding: 16px;
+    }
+    .curriculum {
+      order: 2;
+      padding: 16px;
+    }
+    .lesson-head h2 {
+      font-size: 19px;
+    }
+    .lesson-head .btn-angeles {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 13px;
     }
   }
 </style>
