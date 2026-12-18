@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PdfFlipbook from '../../../components/PdfFlipbook.astro';
 import { extractYouTubeId, getAuthenticatedProfile, isSupabaseConfigured } from '../../../lib/supabase';
 
 export const prerender = false;
@@ -135,19 +136,11 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
               )}
 
               {activeLesson.pdf_storage_path && (
-                <div class="pdf-box" data-pdf-lesson={activeLesson.id} oncontextmenu="return false;">
-                  <div class="pdf-toolbar">
-                    <strong>Material de lectura (solo lectura online)</strong>
-                    <div class="pdf-controls">
-                      <button type="button" id="pdf-prev">← Anterior</button>
-                      <span id="pdf-page-info">Cargando...</span>
-                      <button type="button" id="pdf-next">Siguiente →</button>
-                    </div>
-                  </div>
-                  <div class="pdf-canvas-wrap">
-                    <canvas id="pdf-canvas"></canvas>
-                  </div>
-                </div>
+                <PdfFlipbook
+                  endpointUrl={`/api/campus/pdf-url/?lessonId=${encodeURIComponent(activeLesson.id)}`}
+                  title={activeLesson.title}
+                  watermarkEmail={auth.profile.email || auth.user.email || ''}
+                />
               )}
             </>
           )}
@@ -176,55 +169,6 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
         completeBtn.disabled = false;
       }
     });
-  }
-
-  // Protected PDF.js canvas reader (replaces Real3D Flipbook, no download button)
-  const pdfBox = document.querySelector('[data-pdf-lesson]');
-  if (pdfBox) {
-    (async () => {
-      const lessonId = pdfBox.dataset.pdfLesson;
-      const info = document.getElementById('pdf-page-info');
-      const canvas = document.getElementById('pdf-canvas');
-      const ctx = canvas.getContext('2d');
-      try {
-        const res = await fetch(`/api/campus/pdf-url/?lessonId=${encodeURIComponent(lessonId)}`);
-        const data = await res.json();
-        if (!res.ok || !data.url) throw new Error(data.error || 'No se pudo cargar el PDF');
-
-        const pdfjsLib = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs');
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs';
-
-        const pdfDoc = await pdfjsLib.getDocument(data.url).promise;
-        let pageNum = 1;
-
-        const renderPage = async (num) => {
-          const page = await pdfDoc.getPage(num);
-          const viewport = page.getViewport({ scale: 1.4 });
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          await page.render({ canvasContext: ctx, viewport }).promise;
-          info.textContent = `Página ${num} de ${pdfDoc.numPages}`;
-        };
-
-        document.getElementById('pdf-prev')?.addEventListener('click', () => {
-          if (pageNum > 1) {
-            pageNum -= 1;
-            renderPage(pageNum);
-          }
-        });
-        document.getElementById('pdf-next')?.addEventListener('click', () => {
-          if (pageNum < pdfDoc.numPages) {
-            pageNum += 1;
-            renderPage(pageNum);
-          }
-        });
-
-        await renderPage(pageNum);
-      } catch (err) {
-        info.textContent = err.message || 'Error al cargar el material.';
-      }
-    })();
   }
 </script>
 

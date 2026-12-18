@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PdfFlipbook from '../../../components/PdfFlipbook.astro';
+import {
+  createSupabaseAdminClient,
+  getAuthenticatedProfile,
+  isSupabaseConfigured,
+} from '../../../lib/supabase';
+
+export const prerender = false;
+
+if (!isSupabaseConfigured()) {
+  return Astro.redirect('/mi-cuenta/');
+}
+
+const auth = await getAuthenticatedProfile(Astro.request, Astro.cookies);
+if (!auth) {
+  return Astro.redirect(`/mi-aula/?next=${encodeURIComponent(Astro.url.pathname)}`);
+}
+
+const slug = (Astro.params.slug || '').trim();
+const admin = createSupabaseAdminClient();
+
+const { data: product } = await admin
+  .from('products')
+  .select('id, slug, title, short_description, ebook_storage_path')
+  .eq('slug', slug)
+  .eq('category', 'ebook')
+  .maybeSingle();
+
+if (!product || !product.ebook_storage_path) {
+  return Astro.redirect('/mi-cuenta/');
+}
+
+let hasAccess = auth.profile.role === 'admin';
+if (!hasAccess) {
+  const { data: collectionProd } = await admin
+    .from('products')
+    .select('id')
+    .eq('slug', 'e-book-coleccion-completa')
+    .maybeSingle();
+  const allowedIds = [product.id, ...(collectionProd?.id ? [collectionProd.id] : [])];
+  const cleanEmail = (auth.profile.email || auth.user.email || '').toLowerCase();
+
+  const { data: paidOrder } = await admin
+    .from('orders')
+    .select('id')
+    .in('product_id', allowedIds)
+    .eq('status', 'paid')
+    .or(`user_id.eq.${auth.user.id},customer_email.eq.${cleanEmail}`)
+    .limit(1)
+    .maybeSingle();
+
+  hasAccess = Boolean(paidOrder);
+}
+
+if (!hasAccess) {
+  return Astro.redirect(`/producto/${product.slug}/`);
+}
+
+const userEmail = auth.profile.email || auth.user.email || '';
+---
+
+<BaseLayout title={`${product.title} — Lector 3D | Ángeles Achilles`}>
+  <section class="eb-wrap">
+    <div class="container">
+      <a href="/mi-cuenta/" class="eb-back">← Volver a Mi Cuenta</a>
+      <h1>{product.title}</h1>
+      {product.short_description && <p class="eb-desc">{product.short_description}</p>}
+
+      <PdfFlipbook
+        endpointUrl={`/api/campus/ebook-url/?slug=${encodeURIComponent(product.slug)}`}
+        title={product.title}
+        watermarkEmail={userEmail}
+      />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .eb-wrap {
+    padding: 36px 0 80px;
+  }
+  .eb-back {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #c97e9f;
+    margin-bottom: 10px;
+  }
+  .eb-wrap h1 {
+    margin: 0 0 8px;
+    font-size: clamp(22px, 2.8vw, 32px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .eb-desc {
+    margin: 0 0 18px;
+    font-size: 15px;
+    color: #5c5550;
+  }
+</style>

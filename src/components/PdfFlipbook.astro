@@ -1,0 +1,424 @@
+---
+interface Props {
+  endpointUrl: string;
+  title?: string;
+  watermarkEmail?: string;
+}
+
+const {
+  endpointUrl,
+  title = 'Material de lectura (solo lectura online)',
+  watermarkEmail = '',
+} = Astro.props;
+---
+
+<div
+  class="fb-shell"
+  data-flipbook
+  data-endpoint={endpointUrl}
+  data-watermark={watermarkEmail}
+  oncontextmenu="return false;"
+>
+  <div class="fb-toolbar">
+    <div class="fb-title">
+      <strong>{title}</strong>
+      <span class="fb-hint">Arrastrá las esquinas o usá las flechas para pasar hoja</span>
+    </div>
+
+    <div class="fb-controls">
+      <div class="fb-group">
+        <button type="button" class="fb-btn" data-fb-prev aria-label="Página anterior">←</button>
+        <span class="fb-page-info" data-fb-info>Cargando libro...</span>
+        <button type="button" class="fb-btn" data-fb-next aria-label="Página siguiente">→</button>
+      </div>
+
+      <div class="fb-group">
+        <button type="button" class="fb-btn" data-fb-zoom-out aria-label="Alejar">−</button>
+        <span class="fb-zoom-label" data-fb-zoom-label>100%</span>
+        <button type="button" class="fb-btn" data-fb-zoom-in aria-label="Acercar">+</button>
+      </div>
+
+      <button type="button" class="fb-btn fb-btn--full" data-fb-fullscreen aria-label="Pantalla completa">
+        ⛶ Pantalla completa
+      </button>
+    </div>
+  </div>
+
+  <div class="fb-stage" data-fb-stage>
+    <div class="fb-loader" data-fb-loader>
+      <span class="fb-spinner" aria-hidden="true"></span>
+      <p data-fb-loader-text>Preparando páginas del libro...</p>
+    </div>
+    <div class="fb-zoom-wrap" data-fb-zoom-wrap>
+      <div class="fb-book" data-fb-book></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { PageFlip } from 'page-flip';
+
+  function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number, email: string) {
+    if (!email) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(38, 38, 38, 0.075)';
+    const fontSize = Math.max(14, Math.round(w * 0.028));
+    ctx.font = `600 ${fontSize}px Montserrat, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const positions = [
+      [w * 0.5, h * 0.25],
+      [w * 0.5, h * 0.52],
+      [w * 0.5, h * 0.78],
+    ];
+    for (const [x, y] of positions) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-Math.PI / 6);
+      ctx.fillText(email, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  async function initFlipbook(shell: HTMLElement) {
+    const endpoint = shell.dataset.endpoint;
+    const watermark = shell.dataset.watermark || '';
+    const infoEl = shell.querySelector('[data-fb-info]') as HTMLElement | null;
+    const loaderEl = shell.querySelector('[data-fb-loader]') as HTMLElement | null;
+    const loaderText = shell.querySelector('[data-fb-loader-text]') as HTMLElement | null;
+    const bookEl = shell.querySelector('[data-fb-book]') as HTMLElement | null;
+    const zoomWrap = shell.querySelector('[data-fb-zoom-wrap]') as HTMLElement | null;
+    const zoomLabel = shell.querySelector('[data-fb-zoom-label]') as HTMLElement | null;
+    const prevBtn = shell.querySelector('[data-fb-prev]') as HTMLButtonElement | null;
+    const nextBtn = shell.querySelector('[data-fb-next]') as HTMLButtonElement | null;
+    const zoomInBtn = shell.querySelector('[data-fb-zoom-in]') as HTMLButtonElement | null;
+    const zoomOutBtn = shell.querySelector('[data-fb-zoom-out]') as HTMLButtonElement | null;
+    const fullBtn = shell.querySelector('[data-fb-fullscreen]') as HTMLButtonElement | null;
+
+    if (!endpoint || !bookEl || !infoEl) return;
+
+    // Block save / print shortcuts while interacting with reader
+    const blockShortcuts = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', blockShortcuts);
+
+    try {
+      const res = await fetch(endpoint, { credentials: 'same-origin' });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || 'No se pudo cargar el material.');
+      }
+
+      if (loaderText) loaderText.textContent = 'Abriendo documento PDF...';
+
+      const pdfjsLib = await import(
+        /* @vite-ignore */ 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs'
+      );
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs';
+
+      const pdfDoc = await pdfjsLib.getDocument(data.url).promise;
+      const totalPages = pdfDoc.numPages;
+
+      // Measure natural page aspect ratio from page 1
+      const firstPage = await pdfDoc.getPage(1);
+      const baseVp = firstPage.getViewport({ scale: 1 });
+      const aspect = baseVp.width / baseVp.height;
+      const pageWidth = 460;
+      const pageHeight = Math.round(pageWidth / aspect);
+
+      // Create page placeholders so PageFlip knows total page count immediately
+      const pageSlots: HTMLDivElement[] = [];
+      for (let i = 1; i <= totalPages; i++) {
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'fb-page';
+        if (i === 1 || i === totalPages) {
+          pageDiv.setAttribute('data-density', 'hard');
+        }
+        pageDiv.innerHTML = `<div class="fb-page-inner"><span class="fb-page-loading">Página ${i}...</span></div>`;
+        bookEl.appendChild(pageDiv);
+        pageSlots.push(pageDiv);
+      }
+
+      const renderSinglePage = async (pageNumber: number) => {
+        const page = await pdfDoc.getPage(pageNumber);
+        const targetScale = Math.min(2.0, Math.max(1.4, (pageWidth * 2) / baseVp.width));
+        const viewport = page.getViewport({ scale: targetScale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        drawWatermark(ctx, canvas.width, canvas.height, watermark);
+
+        const img = document.createElement('img');
+        img.src = canvas.toDataURL('image/jpeg', 0.88);
+        img.alt = `Página ${pageNumber}`;
+        img.draggable = false;
+        img.className = 'fb-page-img';
+
+        const inner = pageSlots[pageNumber - 1].querySelector('.fb-page-inner');
+        if (inner) {
+          inner.innerHTML = '';
+          inner.appendChild(img);
+        }
+      };
+
+      // Render initial cover + first spread before revealing the book
+      const initialCount = Math.min(totalPages, 4);
+      for (let i = 1; i <= initialCount; i++) {
+        if (loaderText) loaderText.textContent = `Renderizando página ${i} de ${totalPages}...`;
+        await renderSinglePage(i);
+      }
+
+      if (loaderEl) loaderEl.style.display = 'none';
+
+      const pageFlip = new PageFlip(bookEl, {
+        width: pageWidth,
+        height: pageHeight,
+        size: 'stretch',
+        minWidth: 260,
+        maxWidth: 680,
+        minHeight: Math.round(260 / aspect),
+        maxHeight: Math.round(680 / aspect),
+        maxShadowOpacity: 0.45,
+        showCover: true,
+        mobileScrollSupport: true,
+        usePortrait: true,
+        flippingTime: 650,
+        drawShadow: true,
+        autoSize: true,
+      });
+
+      pageFlip.loadFromHTML(pageSlots);
+
+      const updateInfo = () => {
+        const current = pageFlip.getCurrentPageIndex() + 1;
+        infoEl.textContent = `Página ${current} de ${totalPages}`;
+      };
+      updateInfo();
+      pageFlip.on('flip', updateInfo);
+
+      prevBtn?.addEventListener('click', () => pageFlip.flipPrev());
+      nextBtn?.addEventListener('click', () => pageFlip.flipNext());
+
+      // Keyboard arrow navigation
+      window.addEventListener('keydown', (e: KeyboardEvent) => {
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight') pageFlip.flipNext();
+        else if (e.key === 'ArrowLeft') pageFlip.flipPrev();
+      });
+
+      // Zoom controls
+      let zoom = 1;
+      const applyZoom = () => {
+        if (zoomWrap) {
+          zoomWrap.style.transform = `scale(${zoom})`;
+          zoomWrap.style.transformOrigin = 'top center';
+        }
+        if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      };
+      zoomInBtn?.addEventListener('click', () => {
+        zoom = Math.min(1.8, +(zoom + 0.2).toFixed(1));
+        applyZoom();
+      });
+      zoomOutBtn?.addEventListener('click', () => {
+        zoom = Math.max(1, +(zoom - 0.2).toFixed(1));
+        applyZoom();
+      });
+
+      // Fullscreen toggle
+      fullBtn?.addEventListener('click', async () => {
+        if (!document.fullscreenElement) {
+          await shell.requestFullscreen?.();
+        } else {
+          await document.exitFullscreen?.();
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (fullBtn) {
+          fullBtn.textContent =
+            document.fullscreenElement === shell ? '✕ Salir' : '⛶ Pantalla completa';
+        }
+      });
+
+      // Progressive background rendering of remaining pages
+      for (let i = initialCount + 1; i <= totalPages; i++) {
+        await renderSinglePage(i);
+      }
+    } catch (err: any) {
+      if (loaderEl) loaderEl.style.display = 'none';
+      infoEl.textContent = err?.message || 'Error al cargar el material.';
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-flipbook]').forEach((el) => {
+    initFlipbook(el);
+  });
+</script>
+
+<style is:global>
+  .fb-shell {
+    margin-top: 24px;
+    border: 1px solid #eadede;
+    background: #ece6de;
+    user-select: none;
+    -webkit-user-select: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .fb-shell:fullscreen {
+    margin-top: 0;
+    background: #2b2623;
+    overflow: auto;
+  }
+  .fb-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  .fb-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fb-title strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .fb-hint {
+    font-size: 11.5px;
+    opacity: 0.9;
+  }
+  .fb-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .fb-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 4px 8px;
+  }
+  .fb-btn {
+    background: #f4f1eb;
+    color: #262626;
+    border: none;
+    padding: 5px 10px;
+    font-family: var(--font-sans, Montserrat, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .fb-btn:hover {
+    background: #ffffff;
+  }
+  .fb-btn--full {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .fb-page-info,
+  .fb-zoom-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .fb-stage {
+    position: relative;
+    padding: 26px 16px 34px;
+    overflow: auto;
+    min-height: 460px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .fb-loader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #5c5550;
+    font-size: 14px;
+    z-index: 2;
+  }
+  .fb-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid #dfd5cc;
+    border-top-color: #d78e8e;
+    border-radius: 50%;
+    animation: fb-spin 0.8s linear infinite;
+  }
+  @keyframes fb-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .fb-zoom-wrap {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    justify-content: center;
+    transition: transform 0.2s ease;
+  }
+  .fb-book {
+    margin: 0 auto;
+    box-shadow: 0 18px 42px rgba(38, 38, 38, 0.18);
+  }
+  .fb-page {
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .fb-page-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+  }
+  .fb-page-loading {
+    font-size: 13px;
+    color: #9b928c;
+  }
+  .fb-page-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    display: block;
+  }
+
+  @media (max-width: 768px) {
+    .fb-stage {
+      padding: 14px 8px 24px;
+      min-height: 360px;
+    }
+    .fb-hint {
+      display: none;
+    }
+  }
+</style>
