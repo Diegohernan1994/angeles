@@ -1,9 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { PRODUCTS, formatARS, formatUSD } from '../../data/catalog';
-import { createSupabaseServerClient, isSupabaseConfigured } from '../../lib/supabase';
+import { createSupabaseAdminClient, isSupabaseConfigured } from '../../lib/supabase';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const rawSlug = (Astro.params.slug || '').trim().toLowerCase();
 
@@ -31,8 +32,8 @@ let product: {
 let modules: Array<{ id: string; title: string; sort_order: number }> = [];
 
 if (isSupabaseConfigured() && slug) {
-  const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
-  const { data: prod } = await supabase
+  const admin = createSupabaseAdminClient();
+  const { data: prod } = await admin
     .from('products')
     .select('id, slug, title, short_description, price_ars, price_usd, image_url, landing_url')
     .eq('slug', slug)

@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { PRODUCTS, formatARS, formatUSD } from '../../data/catalog';
 import { COUNTRIES, resolveGeoFromCountryCode } from '../../data/countries';
 import {
-  createSupabaseServerClient,
+  createSupabaseAdminClient,
   getAuthenticatedProfile,
   isSupabaseConfigured,
 } from '../../lib/supabase';
@@ -30,8 +30,8 @@ let product: {
 } | null = null;
 
 if (isSupabaseConfigured() && slug) {
-  const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
-  const { data } = await supabase
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
     .from('products')
     .select('slug, title, short_description, category, price_ars, regular_price_ars, price_usd, image_url, landing_url')
     .eq('slug', slug)

@@ -1,10 +1,45 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PRODUCTS, formatARS, formatUSD } from '../data/catalog';
+import { createSupabaseAdminClient, isSupabaseConfigured } from '../lib/supabase';
 
-const cursos = PRODUCTS.filter((p) => p.category === 'curso');
-const asesorias = PRODUCTS.filter((p) => p.category === 'asesoria');
-const ebooks = PRODUCTS.filter((p) => p.category === 'ebook');
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+let liveProducts = PRODUCTS.map((p) => ({ ...p }));
+
+if (isSupabaseConfigured()) {
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data } = await admin
+      .from('products')
+      .select('slug, title, short_description, category, price_ars, price_usd, image_url, landing_url, is_active')
+      .eq('is_active', true);
+
+    if (data && data.length > 0) {
+      const bySlug = new Map(data.map((row: any) => [row.slug, row]));
+      liveProducts = PRODUCTS.map((p) => {
+        const db = bySlug.get(p.slug);
+        if (!db) return p;
+        return {
+          ...p,
+          title: db.title || p.title,
+          shortDescription: db.short_description || p.shortDescription,
+          priceARS: Number(db.price_ars ?? p.priceARS),
+          priceUSD: Number(db.price_usd ?? p.priceUSD),
+          image: db.image_url || p.image,
+          landingUrl: db.landing_url || p.landingUrl,
+        };
+      });
+    }
+  } catch {
+    // Fallback al catálogo local si Supabase no responde
+  }
+}
+
+const cursos = liveProducts.filter((p) => p.category === 'curso');
+const asesorias = liveProducts.filter((p) => p.category === 'asesoria');
+const ebooks = liveProducts.filter((p) => p.category === 'ebook');
 ---
 
 <BaseLayout
