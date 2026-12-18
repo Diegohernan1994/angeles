@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { createSupabaseServerClient, isSupabaseConfigured } from '../../lib/supabase';
+import { createSupabaseAdminClient, isSupabaseConfigured } from '../../lib/supabase';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ request, cookies }) => {
+export const GET: APIRoute = async () => {
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ request, cookies }) => {
   }
 
   try {
-    const supabase = createSupabaseServerClient(request, cookies);
+    const supabase = createSupabaseAdminClient();
     const { data, error } = await supabase.from('products').select('id').limit(1);
 
     if (error) {
