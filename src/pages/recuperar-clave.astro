@@ -1,0 +1,154 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const tokenHash = Astro.url.searchParams.get('token_hash') || '';
+---
+
+<BaseLayout title="Restablecer contraseña — Ángeles Achilles">
+  <section class="reset-wrap">
+    <div class="reset-card">
+      <span class="eyebrow">Acceso a tu cuenta</span>
+      <h1>Elegí tu nueva contraseña</h1>
+
+      {!tokenHash ? (
+        <div class="reset-empty">
+          <p>Este enlace de recuperación no es válido o está incompleto.</p>
+          <a href="/mi-aula/" class="btn-angeles">Volver a Iniciar Sesión</a>
+        </div>
+      ) : (
+        <form id="form-complete-reset" class="reset-form">
+          <input type="hidden" name="tokenHash" value={tokenHash} />
+          <label>
+            Nueva contraseña (mínimo 6 caracteres)
+            <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+          </label>
+          <label>
+            Confirmar nueva contraseña
+            <input type="password" name="confirmPassword" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+          </label>
+          <button type="submit" class="btn-angeles" id="btn-save-pass">Guardar nueva contraseña</button>
+          <p class="reset-msg" id="reset-msg" aria-live="polite"></p>
+        </form>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .reset-wrap {
+    padding: 72px 20px 96px;
+    background: var(--color-cream);
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .reset-card {
+    width: 100%;
+    max-width: 460px;
+    background: #fff;
+    border: 1px solid #ece5dc;
+    padding: 36px 32px;
+  }
+  .eyebrow {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-rose);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--color-text);
+    margin: 0 0 22px;
+  }
+  .reset-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .reset-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--color-text);
+  }
+  .reset-form input {
+    padding: 12px 14px;
+    border: 1px solid #dfd7cd;
+    font-size: 15px;
+    font-family: inherit;
+  }
+  .reset-form input:focus {
+    outline: none;
+    border-color: var(--color-rose);
+  }
+  .reset-msg {
+    margin: 0;
+    font-size: 14px;
+    min-height: 20px;
+    color: var(--color-rose);
+  }
+  .reset-msg.is-ok {
+    color: #2f6b48;
+  }
+  .reset-empty p {
+    margin: 0 0 20px;
+    font-size: 15px;
+    color: var(--color-text-light);
+  }
+</style>
+
+<script is:inline>
+  const form = document.getElementById('form-complete-reset');
+  const msg = document.getElementById('reset-msg');
+  const btn = document.getElementById('btn-save-pass');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const tokenHash = String(fd.get('tokenHash') || '');
+    const password = String(fd.get('password') || '');
+    const confirmPassword = String(fd.get('confirmPassword') || '');
+
+    msg.classList.remove('is-ok');
+    if (password.length < 6) {
+      msg.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+      return;
+    }
+    if (password !== confirmPassword) {
+      msg.textContent = 'Las contraseñas no coinciden.';
+      return;
+    }
+
+    btn.disabled = true;
+    msg.textContent = 'Guardando nueva contraseña...';
+
+    try {
+      const res = await fetch('/api/auth/complete-reset/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tokenHash, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'No se pudo actualizar la contraseña.');
+      msg.classList.add('is-ok');
+      msg.textContent = '¡Listo! Contraseña actualizada. Redirigiendo a tu aula...';
+      setTimeout(() => {
+        window.location.href = data.redirectTo || '/mi-aula/';
+      }, 900);
+    } catch (err) {
+      msg.textContent = err.message || 'Ocurrió un error. Probá pedir un nuevo enlace.';
+      btn.disabled = false;
+    }
+  });
+</script>

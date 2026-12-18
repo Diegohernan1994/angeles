@@ -7,6 +7,7 @@ const SSR_NO_SLASH_PATHS = new Set([
   '/admin/facturacion',
   '/mi-aula',
   '/mi-cuenta',
+  '/recuperar-clave',
 ]);
 
 export const onRequest = defineMiddleware((context, next) => {
