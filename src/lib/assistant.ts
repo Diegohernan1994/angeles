@@ -1,0 +1,314 @@
+import { PRODUCTS, formatARS, formatUSD } from '../data/catalog';
+import { SITE_CONFIG } from '../data/navigation';
+import { createSupabaseAdminClient, isSupabaseConfigured } from './supabase';
+
+export interface AssistantAction {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+export interface AssistantReply {
+  reply: string;
+  actions: AssistantAction[];
+  mode: 'gemini' | 'strict-kb';
+}
+
+interface LiveProduct {
+  slug: string;
+  title: string;
+  category: string;
+  price_ars: number;
+  price_usd: number;
+  landing_url: string;
+}
+
+async function getLiveCatalog(): Promise<LiveProduct[]> {
+  if (isSupabaseConfigured() && import.meta.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data } = await admin
+        .from('products')
+        .select('slug, title, category, price_ars, price_usd, landing_url')
+        .eq('is_active', true)
+        .order('category', { ascending: true });
+      if (data?.length) return data as LiveProduct[];
+    } catch {
+      // fallback to static catalog
+    }
+  }
+  return PRODUCTS.map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    category: p.category,
+    price_ars: p.priceARS,
+    price_usd: p.priceUSD,
+    landing_url: p.landingUrl,
+  }));
+}
+
+function buildStrictKnowledgeContext(catalog: LiveProduct[]): string {
+  const catalogLines = catalog
+    .map(
+      (p) =>
+        `- [${p.category.toUpperCase()}] ${p.title} | ARS: ${formatARS(Number(p.price_ars))} | USD: ${formatUSD(Number(p.price_usd))} | Comprar: /checkout/${p.slug}/ | Ficha: ${p.category === 'curso' ? `/cursos/${p.slug}/` : `/producto/${p.slug}/`}`
+    )
+    .join('\n');
+
+  return `Sos la asistente virtual oficial del sitio de Ángeles Achilles (Feng Shui, Interiorismo y Armonización de Espacios).
+REGLA ABSOLUTA: Respondé ÚNICAMENTE con la información verificada de abajo. NUNCA inventes precios, fechas de inicio, descuentos, contenidos ni políticas que no figuren aquí. Si el usuario pregunta algo fuera de esta información (como consultas personales sobre su casa/plano o temas externos), indicá amablemente que solo podés ayudar con información del sitio y recomendale escribir directo por WhatsApp (${SITE_CONFIG.whatsappUrl}).
+Usá español rioplatense cordial, claro y conciso (máximo 4-5 líneas o lista corta).
+
+CATÁLOGO Y PRECIOS ACTUALES:
+${catalogLines}
+
+MEDIOS DE PAGO:
+- Argentina (ARS): Mercado Pago (tarjetas de crédito, débito, dinero en cuenta o transferencia).
+- Exterior (USD): PayPal (tarjeta internacional o saldo PayPal).
+- Para comprar cualquier curso, asesoría o e-book: entrar a /mis-cursos/ (o a la ficha del producto) y tocar "Comprar".
+
+PROBLEMAS CON EL PAGO:
+- Si el pago fue rechazado o cancelado, no se realizó ningún cargo y se puede reintentar desde /checkout/<slug>/.
+- Si elegiste transferencia o pago pendiente, el acceso se activa automáticamente apenas se acredite.
+- Si ya pagaste y no ves tu acceso en unos minutos, escribí por WhatsApp con el comprobante y tu email.
+
+INICIAR SESIÓN Y RECUPERAR CONTRASEÑA:
+- Para entrar: botón "Iniciar sesión" arriba a la derecha (o /mi-aula/). Al iniciar sesión volvés automáticamente a la página donde estabas.
+- Si olvidaste tu clave o tenías cuenta en el sitio anterior: en /mi-aula/ tocá la pestaña "Olvidé mi clave", ingresá tu email y te llega un enlace para crear tu contraseña nueva.
+
+DÓNDE VER MI CURSO Y MATERIAL PDF:
+- Una vez conectada, el botón arriba a la derecha pasa a llamarse "AULA" (lleva a /mi-aula/).
+- Desde /mi-aula/ entrás a tu curso con todos los videos, la barra de progreso y los apuntes PDF en visor Flipbook 3D interactivo (solo lectura online).
+
+CAMBIAR CORREO, NOMBRE O CONTRASEÑA / VER E-BOOKS:
+- Entrá a "Mi cuenta" en el menú superior (/mi-cuenta/).
+- Ahí podés: editar tu Nombre y apellido, actualizar tu Correo electrónico (te pide confirmación en el nuevo mail), cambiar tu Contraseña, ver tus cursos comprados y leer tus E-books en el lector Flipbook 3D.
+
+CONTACTO HUMANO DIRECTO:
+- WhatsApp oficial: ${SITE_CONFIG.whatsappUrl}
+- Email: ${SITE_CONFIG.email}
+- Instagram: ${SITE_CONFIG.instagramUrl}`;
+}
+
+function normalizeText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function deterministicStrictReply(message: string, catalog: LiveProduct[]): AssistantReply {
+  const q = normalizeText(message);
+
+  // 1. Login / password reset / migrated account
+  if (
+    /(iniciar sesion|no puedo entrar|no puedo ingresar|login|clave|contrasena|olvide|acceso|cuenta vieja|sitio anterior|recuperar)/.test(
+      q
+    ) &&
+    !/(cambiar.*(correo|mail|clave|contrasena)|perfil)/.test(q)
+  ) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Para iniciar sesión, tocá **Iniciar sesión** arriba a la derecha (o entrá a **Mi Aula**).\n\nSi no recordás tu contraseña —o ya tenías cuenta en el sitio anterior—, tocá la pestaña **"Olvidé mi clave"** en `/mi-aula/`, ingresá tu email y te enviamos un enlace para crear una contraseña nueva en segundos.',
+      actions: [
+        { label: 'Ir a Iniciar sesión / Recuperar clave', href: '/mi-aula/' },
+        { label: 'Ayuda por WhatsApp', href: SITE_CONFIG.whatsappUrl, external: true },
+      ],
+    };
+  }
+
+  // 2. Change email / password / profile
+  if (/(cambiar.*(correo|mail|email|clave|contrasena|nombre)|editar perfil|datos de mi cuenta|mi cuenta)/.test(q)) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Podés actualizar tu **nombre, correo electrónico y contraseña** desde la página **Mi Cuenta**:\n• En **"Datos de mi perfil"** cambiás tu nombre o email (si cambiás el email, te llega un enlace de confirmación a tu correo nuevo).\n• En **"Cambiar contraseña"** elegís una nueva clave de al menos 6 caracteres.',
+      actions: [
+        { label: 'Abrir Mi Cuenta', href: '/mi-cuenta/' },
+        { label: 'Ir al Aula', href: '/mi-aula/' },
+      ],
+    };
+  }
+
+  // 3. Where to watch course / Flipbook PDF / progress
+  if (/(ver mi curso|donde veo|mis cursos comprados|aula|video|pdf|apuntes|flipbook|libro|leccion|progreso)/.test(q)) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Cuando iniciás sesión, el botón de arriba a la derecha cambia a **AULA**.\n\nDesde **Mi Aula** ves todos tus cursos activos con su barra de progreso, los videos de cada clase y los apuntes en formato **libro interactivo 3D** (también podés ver tus cursos y E-books comprados desde **Mi Cuenta**).',
+      actions: [
+        { label: 'Entrar a Mi Aula', href: '/mi-aula/' },
+        { label: 'Ver Mi Cuenta y E-books', href: '/mi-cuenta/' },
+      ],
+    };
+  }
+
+  // 4. Payment problems
+  if (/(problema.*pago|rechazad|no paso el pago|pendiente|cobr|no me llego|pague y no|error.*pago|comprobante)/.test(q)) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Si tu pago fue **rechazado o cancelado**, no se realizó ningún cargo y podés volver a intentarlo desde el checkout.\n\nSi elegiste **transferencia o pago pendiente**, tu acceso se activa automáticamente al acreditarse. Si ya se debitó y no ves tu curso o e-book, escribinos por WhatsApp con tu email y comprobante para activarlo al instante.',
+      actions: [
+        { label: 'Escribir por WhatsApp con comprobante', href: SITE_CONFIG.whatsappUrl, external: true },
+        { label: 'Volver al catálogo', href: '/mis-cursos/' },
+      ],
+    };
+  }
+
+  // 5. Payment methods
+  if (/(medio.*pago|forma.*pago|como pagar|mercado pago|mercadopago|paypal|tarjeta|transferencia|cuotas|dolares|pesos|exterior|moneda)/.test(q)) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Podés pagar desde Argentina o desde cualquier país del exterior:\n• **Argentina (ARS):** **Mercado Pago** (tarjetas de crédito/débito, dinero en cuenta o transferencia).\n• **Exterior (USD):** **PayPal** (tarjeta internacional o saldo PayPal).\n\nEn el catálogo podés alternar entre **ARS** y **USD** arriba de todo antes de tocar **Comprar**.',
+      actions: [
+        { label: 'Ver catálogo y precios', href: '/mis-cursos/' },
+      ],
+    };
+  }
+
+  // 6. Specific product inquiries: Radiestesia
+  if (/radiestesia|pendulo|varilla/.test(q)) {
+    const p = catalog.find((x) => x.slug === 'curso-radiestesia');
+    const priceText = p
+      ? `**${formatARS(Number(p.price_ars))}** (Argentina) o **${formatUSD(Number(p.price_usd))}** (Exterior)`
+      : '$ 120.000 ARS / US$ 120';
+    return {
+      mode: 'strict-kb',
+      reply: `El **Curso Radiestesia** tiene 12 lecciones online (videos + 3 materiales de lectura en Flipbook 3D) para aprender a usar el péndulo y las varillas.\n\nValor actual: ${priceText}. Al acreditarse el pago recibís acceso inmediato en **Mi Aula**.`,
+      actions: [
+        { label: 'Comprar Curso Radiestesia', href: '/checkout/curso-radiestesia/' },
+        { label: 'Ver programa completo', href: '/radiestesia/' },
+      ],
+    };
+  }
+
+  // 7. Specific product inquiries: Tu Casa Tu Aliada
+  if (/(tu casa|aliada|asincronico|sincronico|iniciacion)/.test(q)) {
+    const asinc = catalog.find((x) => x.slug === 'curso-asincronico-tu-casa-tu-aliada');
+    const priceText = asinc
+      ? `**${formatARS(Number(asinc.price_ars))}** (ARS) / **${formatUSD(Number(asinc.price_usd))}** (USD)`
+      : '$ 290.000 ARS / US$ 290';
+    return {
+      mode: 'strict-kb',
+      reply: `Tenemos dos versiones de **Tu Casa, Tu Aliada**:\n• **Asincrónico (19 lecciones a tu ritmo):** videos + 8 apuntes en Flipbook 3D.\n• **Sincrónico Edición 2:** con acompañamiento en vivo junto a Ángeles.\n\nValor de cada edición: ${priceText}.`,
+      actions: [
+        { label: 'Comprar Asincrónico', href: '/checkout/curso-asincronico-tu-casa-tu-aliada/' },
+        { label: 'Comprar Sincrónico', href: '/checkout/curso-tu-casa-tu-aliada-edicion-2-sincronico/' },
+      ],
+    };
+  }
+
+  // 8. E-books
+  if (/(ebook|e-book|plantas|coleccion|libro)/.test(q)) {
+    const pack = catalog.find((x) => x.slug === 'e-book-coleccion-completa');
+    const packText = pack
+      ? `**${formatARS(Number(pack.price_ars))}** / **${formatUSD(Number(pack.price_usd))}**`
+      : '$ 24.900 ARS / US$ 25';
+    return {
+      mode: 'strict-kb',
+      reply: `Contamos con **4 E-books de Plantas y Feng Shui** (desde $ 6.900 ARS / US$ 7) y la **Colección Completa** con los 4 reunidos a precio promocional: ${packText}.\n\nAl comprar recibís los enlaces por email y además podés leerlos online en **Flipbook 3D** desde **Mi Cuenta**.`,
+      actions: [
+        { label: 'Comprar Colección Completa', href: '/checkout/e-book-coleccion-completa/' },
+        { label: 'Ver todos los E-books', href: '/ebooks-plantas/' },
+      ],
+    };
+  }
+
+  // 9. Asesorías / Terapia / Estudio integral
+  if (/(asesoria|terapia|estudio integral|plano|1:1|sesion|consulta personal)/.test(q)) {
+    const ap = catalog.find((x) => x.slug === 'asesoria-personalizada');
+    const tp = catalog.find((x) => x.slug === 'quiero-mi-terapia-para-mi-casa');
+    return {
+      mode: 'strict-kb',
+      reply: `Las opciones de acompañamiento 1:1 con Ángeles son:\n• **Asesoría Personalizada (2 hs):** ${ap ? `${formatARS(Number(ap.price_ars))} / ${formatUSD(Number(ap.price_usd))}` : '$ 130.000 / US$ 130'}\n• **Terapia para tu Casa:** ${tp ? `${formatARS(Number(tp.price_ars))} / ${formatUSD(Number(tp.price_usd))}` : '$ 160.000 / US$ 160'}\n• **Estudio Integral de Feng Shui:** consultá por WhatsApp según tu espacio.`,
+      actions: [
+        { label: 'Ver Asesoría Personalizada', href: '/asesoria-personalizada/' },
+        { label: 'Ver Terapia para tu Casa', href: '/terapia-para-tu-casa/' },
+      ],
+    };
+  }
+
+  // 10. Catalog / prices / buy general
+  if (/(curso|precio|valor|cuanto sale|comprar|catalogo|tienda|que ofrecen|hola|buen|ayuda)/.test(q)) {
+    const cursos = catalog.filter((c) => c.category === 'curso');
+    const list = cursos
+      .map((c) => `• **${c.title}:** ${formatARS(Number(c.price_ars))} / ${formatUSD(Number(c.price_usd))}`)
+      .join('\n');
+    return {
+      mode: 'strict-kb',
+      reply: `¡Hola! Estos son los cursos disponibles actualmente:\n${list}\n\nTambién tenemos **Asesorías 1:1** y **E-books de Plantas**. Podés elegir ARS o USD y comprar directo desde el catálogo.`,
+      actions: [
+        { label: 'Ver catálogo completo', href: '/mis-cursos/' },
+        { label: 'Ir a Mi Aula', href: '/mi-aula/' },
+      ],
+    };
+  }
+
+  // Fallback strictly limited to site scope
+  return {
+    mode: 'strict-kb',
+    reply:
+      'Solo puedo responder consultas sobre los **cursos, asesorías, e-books, medios de pago, acceso a Mi Aula y gestión de tu cuenta** en este sitio.\n\nPara consultas personalizadas sobre tu hogar o cualquier otra duda, te conecto directo con Ángeles por WhatsApp:',
+    actions: [
+      { label: 'Escribir por WhatsApp', href: SITE_CONFIG.whatsappUrl, external: true },
+      { label: 'Ver catálogo', href: '/mis-cursos/' },
+    ],
+  };
+}
+
+export async function answerAssistantQuery(
+  message: string,
+  history: Array<{ role: 'user' | 'assistant'; text: string }> = []
+): Promise<AssistantReply> {
+  const catalog = await getLiveCatalog();
+  const baseReply = deterministicStrictReply(message, catalog);
+
+  // Optional Gemini Flash enhancement when GEMINI_API_KEY is configured in Cloudflare Pages
+  const geminiKey = import.meta.env.GEMINI_API_KEY?.trim();
+  if (!geminiKey) {
+    return baseReply;
+  }
+
+  try {
+    const systemPrompt = buildStrictKnowledgeContext(catalog);
+    const contents = [
+      ...history.slice(-6).map((h) => ({
+        role: h.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: h.text }],
+      })),
+      { role: 'user', parts: [{ text: message }] },
+    ];
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 320,
+          },
+        }),
+      }
+    );
+
+    if (!res.ok) return baseReply;
+    const data = await res.json();
+    const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!aiText) return baseReply;
+
+    return {
+      mode: 'gemini',
+      reply: aiText,
+      actions: baseReply.actions,
+    };
+  } catch {
+    return baseReply;
+  }
+}

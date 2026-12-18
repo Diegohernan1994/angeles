@@ -1,0 +1,865 @@
+---
+// Floating AI Sakura Mascot Assistant for Ángeles Achilles (strict site-only knowledge)
+---
+
+<div class="aa-ai-root" id="aa-ai-root">
+  <!-- Floating Mascot FAB -->
+  <button
+    type="button"
+    id="aa-ai-fab"
+    class="aa-mascot-fab"
+    aria-label="Abrir asistente virtual de Ángeles Achilles"
+    aria-expanded="false"
+    aria-controls="aa-ai-drawer"
+  >
+    <span class="aa-mascot-bubble" aria-hidden="true">¿Te ayudo?</span>
+
+    <svg class="aa-mascot-svg" viewBox="0 0 120 120" width="84" height="84" aria-hidden="true">
+      <defs>
+        <radialGradient id="aa-petal-grad" cx="42%" cy="32%" r="72%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="48%" stop-color="#FAF0EE" />
+          <stop offset="82%" stop-color="#EBC5C5" />
+          <stop offset="100%" stop-color="#D78E8E" />
+        </radialGradient>
+        <radialGradient id="aa-core-grad" cx="40%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="65%" stop-color="#FDF7F5" />
+          <stop offset="100%" stop-color="#F2D7D5" />
+        </radialGradient>
+        <linearGradient id="aa-eye-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#5A3742" />
+          <stop offset="72%" stop-color="#221318" />
+          <stop offset="100%" stop-color="#A65E73" />
+        </linearGradient>
+      </defs>
+
+      <!-- Floor shadow -->
+      <ellipse id="aa-fab-shadow" class="aa-fab-shadow" cx="60" cy="110" rx="28" ry="5" fill="rgba(74, 38, 44, 0.16)" />
+
+      <!-- Floating character body -->
+      <g class="aa-mascot-float">
+        <!-- Twinkling sparkle star -->
+        <path
+          class="aa-star-twinkle"
+          d="M20 22 L22.5 28 L28.5 30.5 L22.5 33 L20 39 L17.5 33 L11.5 30.5 L17.5 28 Z"
+          fill="#D78E8E"
+        />
+
+        <!-- 5 Sakura Petals -->
+        <g transform="translate(60 58)">
+          <ellipse cx="0" cy="-26" rx="19" ry="23" fill="url(#aa-petal-grad)" stroke="#D78E8E" stroke-opacity="0.35" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(72)" fill="url(#aa-petal-grad)" stroke="#D78E8E" stroke-opacity="0.35" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(144)" fill="url(#aa-petal-grad)" stroke="#D78E8E" stroke-opacity="0.35" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(216)" fill="url(#aa-petal-grad)" stroke="#D78E8E" stroke-opacity="0.35" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(288)" fill="url(#aa-petal-grad)" stroke="#D78E8E" stroke-opacity="0.35" stroke-width="1.2" />
+        </g>
+
+        <!-- Little waving right hand -->
+        <g class="aa-hand-wave" transform="translate(96 66)">
+          <ellipse cx="0" cy="0" rx="7.5" ry="5.5" transform="rotate(-22)" fill="#F9E5E3" stroke="#D78E8E" stroke-width="1.1" />
+        </g>
+        <!-- Left resting hand -->
+        <ellipse cx="24" cy="69" rx="7" ry="5.2" transform="rotate(18 24 69)" fill="#F9E5E3" stroke="#D78E8E" stroke-width="1.1" />
+
+        <!-- Center face circle -->
+        <circle cx="60" cy="59" r="27" fill="url(#aa-core-grad)" stroke="#E4B8B8" stroke-width="1.1" />
+
+        <!-- Little Feng Shui leaf sprout on top -->
+        <g class="aa-leaf-sway">
+          <path d="M60 32 C60 22, 68 17, 75 19 C73 27, 67 31, 60 32 Z" fill="#A9B99A" stroke="#7E916E" stroke-width="0.9" />
+          <path d="M60 32 C58 24, 51 20, 46 23 C49 29, 54 32, 60 32 Z" fill="#C2CFBA" stroke="#7E916E" stroke-width="0.8" />
+        </g>
+
+        <!-- Face group (tracks cursor subtly) -->
+        <g id="aa-face-tilt">
+          <!-- Rosy cheeks -->
+          <ellipse cx="44" cy="65" rx="5.2" ry="3.1" fill="#E399A2" opacity="0.45" />
+          <ellipse cx="76" cy="65" rx="5.2" ry="3.1" fill="#E399A2" opacity="0.45" />
+
+          <!-- Left eye -->
+          <g transform="translate(49 56)">
+            <ellipse cx="0" cy="0" rx="5.2" ry="6.2" fill="url(#aa-eye-grad)" />
+            <g id="aa-eye-l-pupil">
+              <circle cx="-1.5" cy="-2.2" r="2" fill="#FFFFFF" />
+              <circle cx="1.8" cy="2" r="0.95" fill="#F8D2D7" />
+            </g>
+            <ellipse class="aa-eyelid" cx="0" cy="0" rx="5.6" ry="6.6" fill="#FAF0EE" />
+          </g>
+
+          <!-- Right eye -->
+          <g transform="translate(71 56)">
+            <ellipse cx="0" cy="0" rx="5.2" ry="6.2" fill="url(#aa-eye-grad)" />
+            <g id="aa-eye-r-pupil">
+              <circle cx="-1.5" cy="-2.2" r="2" fill="#FFFFFF" />
+              <circle cx="1.8" cy="2" r="0.95" fill="#F8D2D7" />
+            </g>
+            <ellipse class="aa-eyelid" cx="0" cy="0" rx="5.6" ry="6.6" fill="#FAF0EE" />
+          </g>
+
+          <!-- Gentle smile -->
+          <path d="M55 66 Q60 70.5 65 66" fill="none" stroke="#6E3E47" stroke-width="1.9" stroke-linecap="round" />
+        </g>
+      </g>
+    </svg>
+  </button>
+
+  <!-- Floating Apple-Style Chat Drawer -->
+  <section
+    id="aa-ai-drawer"
+    class="aa-mascot-drawer is-hidden"
+    role="dialog"
+    aria-label="Asistente virtual de Ángeles Achilles"
+  >
+    <div class="aa-top-bar">
+      <div class="aa-top-left">
+        <span class="aa-top-dot" aria-hidden="true"></span>
+        <span class="aa-top-title">Asistente Ángeles Achilles IA</span>
+      </div>
+      <button type="button" id="aa-ai-close" class="aa-close-btn" aria-label="Cerrar asistente">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Welcome Hero (hidden once conversation starts) -->
+    <div id="aa-ai-hello" class="aa-hello">
+      <svg class="aa-hello-mascot" viewBox="0 0 120 120" width="60" height="60" aria-hidden="true">
+        <g transform="translate(60 58)">
+          <ellipse cx="0" cy="-26" rx="19" ry="23" fill="#F4DADA" stroke="#D78E8E" stroke-opacity="0.4" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(72)" fill="#F4DADA" stroke="#D78E8E" stroke-opacity="0.4" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(144)" fill="#F4DADA" stroke="#D78E8E" stroke-opacity="0.4" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(216)" fill="#F4DADA" stroke="#D78E8E" stroke-opacity="0.4" stroke-width="1.2" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(288)" fill="#F4DADA" stroke="#D78E8E" stroke-opacity="0.4" stroke-width="1.2" />
+        </g>
+        <circle cx="60" cy="59" r="27" fill="#FFFDFC" stroke="#E4B8B8" stroke-width="1.1" />
+        <ellipse cx="44" cy="65" rx="5" ry="3" fill="#E399A2" opacity="0.45" />
+        <ellipse cx="76" cy="65" rx="5" ry="3" fill="#E399A2" opacity="0.45" />
+        <circle cx="49" cy="56" r="5" fill="#3B232A" />
+        <circle cx="47.6" cy="54.2" r="1.8" fill="#FFFFFF" />
+        <circle cx="71" cy="56" r="5" fill="#3B232A" />
+        <circle cx="69.6" cy="54.2" r="1.8" fill="#FFFFFF" />
+        <path d="M55 66 Q60 70.5 65 66" fill="none" stroke="#6E3E47" stroke-width="1.9" stroke-linecap="round" />
+      </svg>
+
+      <h3>¿En qué te ayudo hoy?</h3>
+      <p>
+        Soy la asistente virtual del sitio de Ángeles Achilles. Te ayudo con cursos, pagos, acceso a Mi Aula o cambios en tu cuenta.
+      </p>
+
+      <div class="aa-quick-prompts" id="aa-quick-prompts">
+        <button type="button" class="aa-pill" data-prompt="¿Qué cursos y precios hay disponibles?">Cursos y precios</button>
+        <button type="button" class="aa-pill" data-prompt="¿Cuáles son los medios de pago disponibles?">Medios de pago</button>
+        <button type="button" class="aa-pill" data-prompt="No puedo iniciar sesión o olvidé mi contraseña">No puedo iniciar sesión</button>
+        <button type="button" class="aa-pill" data-prompt="¿Dónde veo mi curso y los apuntes PDF?">¿Dónde veo mi curso?</button>
+        <button type="button" class="aa-pill" data-prompt="¿Cómo cambio mi correo electrónico o contraseña?">Cambiar correo o clave</button>
+        <button type="button" class="aa-pill" data-prompt="Tuve un problema con mi pago">Problema con un pago</button>
+      </div>
+    </div>
+
+    <!-- Active Thread -->
+    <div id="aa-ai-thread" class="aa-thread is-hidden">
+      <div id="aa-ai-messages" class="aa-messages" aria-live="polite"></div>
+    </div>
+
+    <!-- Unified Rounded Composer -->
+    <div class="aa-composer-outer">
+      <form id="aa-ai-form" class="aa-composer-card">
+        <textarea
+          id="aa-ai-input"
+          rows="1"
+          placeholder="Escribí o dictá tu consulta..."
+          aria-label="Escribí tu consulta"
+        ></textarea>
+        <div class="aa-composer-bar">
+          <span class="aa-brand-hint">Ayuda oficial · Ángeles Achilles</span>
+          <div class="aa-composer-btns">
+            <button type="button" id="aa-ai-mic" class="aa-circle-btn aa-mic-btn is-hidden" aria-label="Dictar por voz" title="Dictar por voz">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3" />
+                <path d="M5 10a7 7 0 0 0 14 0" />
+                <line x1="12" y1="17" x2="12" y2="22" />
+              </svg>
+            </button>
+            <button type="submit" id="aa-ai-send" class="aa-circle-btn aa-send-btn" disabled aria-label="Enviar consulta">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script is:inline>
+  (function () {
+    const fab = document.getElementById('aa-ai-fab');
+    const drawer = document.getElementById('aa-ai-drawer');
+    const closeBtn = document.getElementById('aa-ai-close');
+    const helloEl = document.getElementById('aa-ai-hello');
+    const threadEl = document.getElementById('aa-ai-thread');
+    const messagesEl = document.getElementById('aa-ai-messages');
+    const form = document.getElementById('aa-ai-form');
+    const input = document.getElementById('aa-ai-input');
+    const sendBtn = document.getElementById('aa-ai-send');
+    const micBtn = document.getElementById('aa-ai-mic');
+    if (!fab || !drawer || !form || !input || !sendBtn || !messagesEl) return;
+
+    const history = [];
+    let isOpen = false;
+    let isSending = false;
+
+    const MINI_AVATAR_SVG = `
+      <svg viewBox="0 0 120 120" width="26" height="26" aria-hidden="true">
+        <g transform="translate(60 58)">
+          <ellipse cx="0" cy="-26" rx="19" ry="23" fill="#F4DADA" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(72)" fill="#F4DADA" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(144)" fill="#F4DADA" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(216)" fill="#F4DADA" />
+          <ellipse cx="0" cy="-26" rx="19" ry="23" transform="rotate(288)" fill="#F4DADA" />
+        </g>
+        <circle cx="60" cy="59" r="27" fill="#FFFDFC" stroke="#D78E8E" stroke-width="2" />
+        <circle cx="49" cy="56" r="5" fill="#3B232A" />
+        <circle cx="71" cy="56" r="5" fill="#3B232A" />
+        <path d="M55 66 Q60 70.5 65 66" fill="none" stroke="#6E3E47" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+    `;
+
+    function setOpen(next) {
+      isOpen = next;
+      drawer.classList.toggle('is-hidden', !isOpen);
+      fab.classList.toggle('is-open', isOpen);
+      fab.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) setTimeout(() => input.focus(), 60);
+    }
+
+    fab.addEventListener('click', () => setOpen(!isOpen));
+    closeBtn?.addEventListener('click', () => setOpen(false));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) setOpen(false);
+    });
+
+    // Periodic blinking
+    setInterval(() => {
+      if (document.hidden) return;
+      fab.classList.add('is-blinking');
+      setTimeout(() => fab.classList.remove('is-blinking'), 150);
+    }, 4200);
+
+    // Subtle cursor tracking for eyes and face
+    const faceTilt = document.getElementById('aa-face-tilt');
+    const pupilL = document.getElementById('aa-eye-l-pupil');
+    const pupilR = document.getElementById('aa-eye-r-pupil');
+    if (faceTilt && pupilL && pupilR && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.addEventListener(
+        'mousemove',
+        (e) => {
+          const rect = fab.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 360));
+          const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 360));
+          faceTilt.setAttribute('transform', `translate(${(dx * 2.2).toFixed(2)}, ${(dy * 1.6).toFixed(2)})`);
+          const pt = `translate(${(dx * 1.6).toFixed(2)}, ${(dy * 1.3).toFixed(2)})`;
+          pupilL.setAttribute('transform', pt);
+          pupilR.setAttribute('transform', pt);
+        },
+        { passive: true }
+      );
+    }
+
+    // Auto-grow textarea
+    function syncInputState() {
+      input.style.height = 'auto';
+      input.style.height = Math.min(110, input.scrollHeight) + 'px';
+      sendBtn.disabled = isSending || !input.value.trim();
+    }
+    input.addEventListener('input', syncInputState);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!sendBtn.disabled) form.requestSubmit();
+      }
+    });
+
+    // Optional Voice Dictation (Web Speech API es-AR)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec && micBtn) {
+      micBtn.classList.remove('is-hidden');
+      const rec = new SpeechRec();
+      rec.lang = 'es-AR';
+      rec.interimResults = false;
+      let listening = false;
+      micBtn.addEventListener('click', () => {
+        if (listening) {
+          rec.stop();
+          return;
+        }
+        try {
+          rec.start();
+          listening = true;
+          micBtn.classList.add('is-listening');
+        } catch {}
+      });
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          input.value = (input.value ? input.value + ' ' : '') + transcript;
+          syncInputState();
+        }
+      };
+      rec.onend = () => {
+        listening = false;
+        micBtn.classList.remove('is-listening');
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatReplyHtml(text) {
+      return escapeHtml(text)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\n/g, '<br />');
+    }
+
+    function appendUserBubble(text) {
+      helloEl?.classList.add('is-hidden');
+      threadEl?.classList.remove('is-hidden');
+      const row = document.createElement('div');
+      row.className = 'aa-msg aa-msg--user';
+      row.innerHTML = `<div class="aa-bubble-user">${escapeHtml(text)}</div>`;
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function appendThinkingBubble() {
+      const row = document.createElement('div');
+      row.className = 'aa-msg aa-msg--ai';
+      row.innerHTML = `
+        <div class="aa-mini-wrap">${MINI_AVATAR_SVG}</div>
+        <div class="aa-ai-body"><span class="aa-thinking">Buscando información del sitio...</span></div>
+      `;
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return row;
+    }
+
+    function renderAssistantBubble(row, replyText, actions) {
+      const actionsHtml =
+        Array.isArray(actions) && actions.length > 0
+          ? `<div class="aa-actions">${actions
+              .map(
+                (a) =>
+                  `<a href="${escapeHtml(a.href)}" ${a.external ? 'target="_blank" rel="noopener"' : ''} class="aa-action-link">${escapeHtml(a.label)} →</a>`
+              )
+              .join('')}</div>`
+          : '';
+
+      row.innerHTML = `
+        <div class="aa-mini-wrap">${MINI_AVATAR_SVG}</div>
+        <div class="aa-ai-body">
+          <div class="aa-ai-text">${formatReplyHtml(replyText)}</div>
+          ${actionsHtml}
+          <button type="button" class="aa-copy-btn">Copiar</button>
+        </div>
+      `;
+      const copyBtn = row.querySelector('.aa-copy-btn');
+      copyBtn?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(replyText);
+          copyBtn.textContent = '¡Copiado!';
+          setTimeout(() => (copyBtn.textContent = 'Copiar'), 1500);
+        } catch {}
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function sendPrompt(text) {
+      const clean = String(text || '').trim();
+      if (!clean || isSending) return;
+
+      isSending = true;
+      input.value = '';
+      syncInputState();
+      appendUserBubble(clean);
+      const thinkingRow = appendThinkingBubble();
+
+      try {
+        const res = await fetch('/api/assistant/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: clean, history }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error en el asistente.');
+        renderAssistantBubble(thinkingRow, data.reply, data.actions || []);
+        history.push({ role: 'user', text: clean }, { role: 'assistant', text: data.reply });
+      } catch (err) {
+        renderAssistantBubble(
+          thinkingRow,
+          err.message || 'No pude responder en este momento. Podés escribirnos directo por WhatsApp.',
+          [{ label: 'Escribir por WhatsApp', href: 'https://wa.me/5491149749932', external: true }]
+        );
+      } finally {
+        isSending = false;
+        syncInputState();
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendPrompt(input.value);
+    });
+
+    document.querySelectorAll('#aa-quick-prompts .aa-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendPrompt(btn.dataset.prompt || btn.textContent);
+      });
+    });
+
+    window.openAngelesAI = (optionalPrompt) => {
+      setOpen(true);
+      if (optionalPrompt) sendPrompt(optionalPrompt);
+    };
+  })();
+</script>
+
+<style is:global>
+  .aa-mascot-fab {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 1040;
+    width: 84px;
+    height: 84px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 8px 14px rgba(105, 52, 62, 0.22));
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .aa-mascot-fab:hover {
+    transform: scale(1.08) rotate(-3deg);
+  }
+  .aa-mascot-fab:hover .aa-hand-wave {
+    animation: aaHandWave 0.65s ease-in-out 2;
+  }
+  .aa-mascot-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .aa-mascot-float {
+    animation: aaFloat 3.4s ease-in-out infinite;
+    transform-origin: center;
+  }
+  .aa-fab-shadow {
+    animation: aaShadow 3.4s ease-in-out infinite;
+    transform-origin: center;
+  }
+  .aa-leaf-sway {
+    animation: aaLeafSway 3s ease-in-out infinite;
+    transform-origin: 60px 32px;
+  }
+  .aa-star-twinkle {
+    animation: aaStarTwinkle 2.6s ease-in-out infinite;
+    transform-origin: 20px 30.5px;
+  }
+  .aa-eyelid {
+    transform-origin: center;
+    transform: scaleY(0);
+    transition: transform 85ms ease-in-out;
+  }
+  .aa-mascot-fab.is-blinking .aa-eyelid {
+    transform: scaleY(1);
+  }
+
+  .aa-mascot-bubble {
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%) translateX(6px) scale(0.94);
+    opacity: 0;
+    pointer-events: none;
+    background: #1d1d1f;
+    color: #ffffff;
+    font-family: var(--font-sans, Montserrat, sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(20, 20, 20, 0.22);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .aa-mascot-bubble::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    background: #1d1d1f;
+    transform: translateY(-50%) rotate(45deg);
+  }
+  .aa-mascot-fab:hover:not(.is-open) .aa-mascot-bubble {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
+
+  /* Apple-style Floating Drawer */
+  .aa-mascot-drawer {
+    position: fixed;
+    bottom: 106px;
+    right: 20px;
+    z-index: 1080;
+    width: min(440px, calc(100vw - 24px));
+    max-height: min(76vh, 590px);
+    background: #ffffff;
+    border-radius: 26px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 24px 48px -18px rgba(0, 0, 0, 0.34);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Montserrat', 'Segoe UI', sans-serif;
+    color: #1d1d1f;
+  }
+  .aa-mascot-drawer.is-hidden {
+    display: none;
+  }
+
+  .aa-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 6px;
+  }
+  .aa-top-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .aa-top-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #d78e8e, #c97e9f);
+    box-shadow: 0 0 8px rgba(215, 142, 142, 0.7);
+  }
+  .aa-top-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d1d1f;
+  }
+  .aa-close-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.05);
+    color: #6e6e73;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .aa-close-btn:hover {
+    background: rgba(0, 0, 0, 0.1);
+    color: #1d1d1f;
+  }
+
+  .aa-hello {
+    padding: 12px 20px 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+  }
+  .aa-hello.is-hidden,
+  .aa-thread.is-hidden {
+    display: none;
+  }
+  .aa-hello-mascot {
+    filter: drop-shadow(0 6px 12px rgba(215, 142, 142, 0.25));
+    margin-bottom: 6px;
+  }
+  .aa-hello h3 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #1d1d1f;
+  }
+  .aa-hello p {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #6e6e73;
+    max-width: 340px;
+  }
+  .aa-quick-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+  }
+  .aa-pill {
+    border: none;
+    background: #f5f2ef;
+    color: #262626;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+  }
+  .aa-pill:hover {
+    background: #efe2e1;
+    transform: translateY(-1px);
+  }
+
+  /* Thread */
+  .aa-thread {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .aa-messages {
+    flex: 1;
+    min-height: 210px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  }
+  .aa-msg {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .aa-msg--user {
+    justify-content: flex-end;
+  }
+  .aa-bubble-user {
+    background: #f3efec;
+    color: #1d1d1f;
+    padding: 9px 14px;
+    border-radius: 20px 20px 6px 20px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    max-width: 82%;
+  }
+  .aa-mini-wrap {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    margin-top: 2px;
+  }
+  .aa-ai-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .aa-ai-text {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #262626;
+  }
+  .aa-ai-text code {
+    background: #f4f1eb;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .aa-thinking {
+    font-size: 13px;
+    color: #86868b;
+    animation: aaPulse 1.2s ease-in-out infinite;
+  }
+  .aa-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .aa-action-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #f4e6e5;
+    color: #8b4a4a;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.18s ease;
+  }
+  .aa-action-link:hover {
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  .aa-copy-btn {
+    margin-top: 7px;
+    border: none;
+    background: #f5f5f7;
+    color: #6e6e73;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .aa-copy-btn:hover {
+    background: #eaeaea;
+    color: #1d1d1f;
+  }
+
+  /* Composer */
+  .aa-composer-outer {
+    padding: 8px 14px 14px;
+  }
+  .aa-composer-card {
+    background: #ffffff;
+    border-radius: 22px;
+    padding: 10px 12px 8px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.09), 0 12px 26px -18px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .aa-composer-card textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #1d1d1f;
+    background: transparent;
+    max-height: 110px;
+  }
+  .aa-composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .aa-brand-hint {
+    font-size: 11px;
+    color: #86868b;
+  }
+  .aa-composer-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .aa-circle-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.15s ease;
+  }
+  .aa-mic-btn {
+    background: #f5f2ef;
+    color: #5c5550;
+  }
+  .aa-mic-btn.is-hidden {
+    display: none;
+  }
+  .aa-mic-btn.is-listening {
+    background: #d94141;
+    color: #ffffff;
+    animation: aaPulse 1s ease-in-out infinite;
+  }
+  .aa-send-btn {
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  .aa-send-btn:disabled {
+    background: #d2d2d7;
+    cursor: default;
+  }
+  .aa-send-btn:not(:disabled):hover {
+    background: #c57878;
+    transform: translateY(-1px);
+  }
+
+  @keyframes aaFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes aaShadow {
+    0%, 100% { transform: scaleX(1); opacity: 0.18; }
+    50% { transform: scaleX(0.86); opacity: 0.11; }
+  }
+  @keyframes aaLeafSway {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(6deg); }
+  }
+  @keyframes aaStarTwinkle {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(0.7); opacity: 0.4; }
+  }
+  @keyframes aaHandWave {
+    0%, 100% { transform: translate(96px, 66px) rotate(0deg); }
+    50% { transform: translate(96px, 66px) rotate(-18deg); }
+  }
+  @keyframes aaPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  @media (max-width: 576px) {
+    .aa-mascot-fab {
+      width: 72px;
+      height: 72px;
+      bottom: 12px;
+      right: 12px;
+    }
+    .aa-mascot-bubble {
+      display: none;
+    }
+    .aa-mascot-drawer {
+      left: 12px;
+      right: 12px;
+      width: auto;
+      bottom: 92px;
+      max-height: min(74vh, 540px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aa-mascot-float,
+    .aa-fab-shadow,
+    .aa-leaf-sway,
+    .aa-star-twinkle {
+      animation: none;
+    }
+  }
+</style>
