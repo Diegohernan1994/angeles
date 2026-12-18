@@ -129,7 +129,7 @@ const {
       const firstPage = await pdfDoc.getPage(1);
       const baseVp = firstPage.getViewport({ scale: 1 });
       const aspect = baseVp.width / baseVp.height;
-      const pageWidth = 460;
+      const pageWidth = 620;
       const pageHeight = Math.round(pageWidth / aspect);
 
       // Create page placeholders so PageFlip knows total page count immediately
@@ -147,7 +147,7 @@ const {
 
       const renderSinglePage = async (pageNumber: number) => {
         const page = await pdfDoc.getPage(pageNumber);
-        const targetScale = Math.min(2.0, Math.max(1.4, (pageWidth * 2) / baseVp.width));
+        const targetScale = Math.min(2.4, Math.max(1.8, 1240 / baseVp.width));
         const viewport = page.getViewport({ scale: targetScale });
         const canvas = document.createElement('canvas');
         canvas.width = Math.floor(viewport.width);
@@ -185,9 +185,9 @@ const {
         height: pageHeight,
         size: 'stretch',
         minWidth: 260,
-        maxWidth: 680,
+        maxWidth: 1100,
         minHeight: Math.round(260 / aspect),
-        maxHeight: Math.round(680 / aspect),
+        maxHeight: Math.round(1100 / aspect),
         maxShadowOpacity: 0.45,
         showCover: true,
         mobileScrollSupport: true,
@@ -217,22 +217,52 @@ const {
         else if (e.key === 'ArrowLeft') pageFlip.flipPrev();
       });
 
-      // Zoom controls
+      // Smart responsive sizing + real zoom (no clipping, fills 94% height in fullscreen with zero scrollbars)
       let zoom = 1;
-      const applyZoom = () => {
-        if (zoomWrap) {
-          zoomWrap.style.transform = `scale(${zoom})`;
-          zoomWrap.style.transformOrigin = 'top center';
+      const stageEl = shell.querySelector('[data-fb-stage]') as HTMLElement | null;
+      const toolbarEl = shell.querySelector('.fb-toolbar') as HTMLElement | null;
+
+      const applyLayoutSize = () => {
+        if (!zoomWrap || !stageEl) return;
+        const isFull = document.fullscreenElement === shell;
+        const isMobile = window.innerWidth <= 768;
+
+        if (isFull) {
+          const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 56;
+          const availH = Math.max(360, window.innerHeight - toolbarH - 28);
+          const availW = Math.max(300, window.innerWidth - 40);
+          const spreadCols = isMobile ? 1 : 2;
+          const fitWidthByHeight = Math.floor(availH * aspect * spreadCols);
+          const baseW = Math.min(availW, fitWidthByHeight);
+          zoomWrap.style.width = `${Math.round(baseW * zoom)}px`;
+          zoomWrap.style.maxWidth = 'none';
+          stageEl.style.alignItems = zoom > 1 ? 'flex-start' : 'center';
+          stageEl.style.justifyContent = zoom > 1 ? 'flex-start' : 'center';
+        } else {
+          if (zoom === 1) {
+            zoomWrap.style.width = '100%';
+            zoomWrap.style.maxWidth = '100%';
+            stageEl.style.justifyContent = 'center';
+          } else {
+            const baseW = Math.max(300, stageEl.clientWidth - 24);
+            zoomWrap.style.width = `${Math.round(baseW * zoom)}px`;
+            zoomWrap.style.maxWidth = 'none';
+            stageEl.style.justifyContent = 'flex-start';
+          }
+          stageEl.style.alignItems = 'flex-start';
         }
+
         if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+        requestAnimationFrame(() => pageFlip.update());
       };
+
       zoomInBtn?.addEventListener('click', () => {
         zoom = Math.min(1.8, +(zoom + 0.2).toFixed(1));
-        applyZoom();
+        applyLayoutSize();
       });
       zoomOutBtn?.addEventListener('click', () => {
         zoom = Math.max(1, +(zoom - 0.2).toFixed(1));
-        applyZoom();
+        applyLayoutSize();
       });
 
       // Fullscreen toggle
@@ -244,11 +274,17 @@ const {
         }
       });
       document.addEventListener('fullscreenchange', () => {
+        const isFull = document.fullscreenElement === shell;
         if (fullBtn) {
-          fullBtn.textContent =
-            document.fullscreenElement === shell ? '✕ Salir' : '⛶ Pantalla completa';
+          fullBtn.textContent = isFull ? '✕ Salir' : '⛶ Pantalla completa';
         }
+        zoom = 1;
+        setTimeout(applyLayoutSize, 60);
       });
+      window.addEventListener('resize', () => {
+        setTimeout(applyLayoutSize, 80);
+      });
+      applyLayoutSize();
 
       // Progressive background rendering of remaining pages
       for (let i = initialCount + 1; i <= totalPages; i++) {
@@ -277,7 +313,15 @@ const {
   }
   .fb-shell:fullscreen {
     margin-top: 0;
+    height: 100vh;
+    width: 100vw;
     background: #2b2623;
+    overflow: hidden;
+  }
+  .fb-shell:fullscreen .fb-stage {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 20px;
     overflow: auto;
   }
   .fb-toolbar {
@@ -377,10 +421,10 @@ const {
   }
   .fb-zoom-wrap {
     width: 100%;
-    max-width: 980px;
+    max-width: 100%;
+    flex-shrink: 0;
     display: flex;
     justify-content: center;
-    transition: transform 0.2s ease;
   }
   .fb-book {
     margin: 0 auto;
