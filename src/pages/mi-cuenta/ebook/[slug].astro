@@ -64,9 +64,19 @@ const userEmail = auth.profile.email || auth.user.email || '';
 <BaseLayout title={`${product.title} — Lector 3D | Ángeles Achilles`}>
   <section class="eb-wrap">
     <div class="container">
-      <a href="/mi-cuenta/" class="eb-back">← Volver a Mi Cuenta</a>
-      <h1>{product.title}</h1>
-      {product.short_description && <p class="eb-desc">{product.short_description}</p>}
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+        <div>
+          <a href="/mi-cuenta/" class="eb-back">← Volver a Mi Cuenta</a>
+          <h1>{product.title}</h1>
+          {product.short_description && <p class="eb-desc" style="margin-bottom:0;">{product.short_description}</p>}
+        </div>
+        <a
+          href={`/api/campus/ebook-url/?slug=${encodeURIComponent(product.slug)}&download=1`}
+          class="btn-angeles btn-angeles--light"
+        >
+          Descargar PDF
+        </a>
+      </div>
 
       <PdfFlipbook
         endpointUrl={`/api/campus/ebook-url/?slug=${encodeURIComponent(product.slug)}`}

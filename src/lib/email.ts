@@ -125,6 +125,8 @@ export function buildEbookDeliveryEmail(params: {
   customerName: string;
   productTitle: string;
   downloadLinks: Array<{ label: string; url: string }>;
+  accountUrl?: string;
+  setupPasswordUrl?: string | null;
 }): { subject: string; html: string } {
   const greeting = params.customerName ? `Hola ${params.customerName},` : 'Hola,';
   const linksHtml =
@@ -133,18 +135,33 @@ export function buildEbookDeliveryEmail(params: {
           ${params.downloadLinks
             .map(
               (item) =>
-                `<li style="margin-bottom:10px;"><a href="${item.url}" style="color:#d78e8e;font-weight:600;">Descargar: ${item.label}</a></li>`
+                `<li style="margin-bottom:10px;"><a href="${item.url}" style="color:#d78e8e;font-weight:600;">Descargar PDF: ${item.label}</a></li>`
             )
             .join('')}
         </ul>
-        <p style="font-size:13px;color:#7a726d;">Los enlaces de descarga son privados y estarán vigentes durante 7 días. Guardá tus archivos en tu dispositivo.</p>`
+        <p style="font-size:13px;color:#7a726d;">Los enlaces directos de descarga están vigentes durante 7 días. Además, tus e-books quedan disponibles para siempre en <strong>Mi Cuenta</strong> (para descargar el PDF o leerlos online en Flipbook 3D).</p>`
       : `<p>Recibimos tu pago correctamente. En breve nuestro equipo te enviará el enlace directo de descarga a este correo.</p>`;
+
+  const passwordBlock = params.setupPasswordUrl
+    ? `<p style="background:#f4f1eb;padding:16px;border-left:3px solid #d78e8e;">
+        <strong>Creamos tu cuenta automáticamente:</strong> definí tu contraseña para ingresar cuando quieras a leer en Flipbook 3D o volver a descargar tus e-books:<br />
+        <a href="${params.setupPasswordUrl}" style="color:#d78e8e;font-weight:600;">Definir mi contraseña y entrar</a>
+      </p>`
+    : '';
+
+  const accountBtn = params.accountUrl
+    ? `<p style="text-align:center;margin:24px 0 8px;">
+        <a href="${params.accountUrl}" style="display:inline-block;background:#d78e8e;color:#ffffff;text-decoration:none;padding:13px 26px;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600;">Ver mis E-books en Mi Cuenta</a>
+      </p>`
+    : '';
 
   const html = wrapEmailLayout(
     'Tu E-book está listo para descargar',
     `<p>${greeting}</p>
      <p>¡Gracias por tu compra de <strong>${params.productTitle}</strong>!</p>
-     ${linksHtml}`
+     ${linksHtml}
+     ${passwordBlock}
+     ${accountBtn}`
   );
 
   return {

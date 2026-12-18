@@ -67,14 +67,26 @@ export const GET: APIRoute = async ({ request, cookies, url }) => {
   }
 
   const firstPath = String(product.ebook_storage_path).split(',')[0].trim();
+  const isDownload = url.searchParams.get('download') === '1';
+  const filename = firstPath.split('/').pop() || `${product.slug}.pdf`;
   const { data: signed, error: signErr } = await admin.storage
     .from('ebooks-files')
-    .createSignedUrl(firstPath, 300);
+    .createSignedUrl(firstPath, 300, isDownload ? { download: filename } : undefined);
 
   if (signErr || !signed?.signedUrl) {
-    return new Response(JSON.stringify({ error: 'No se pudo generar el visor del E-book.' }), {
+    return new Response(JSON.stringify({ error: 'No se pudo generar el acceso al E-book.' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  if (isDownload) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: signed.signedUrl,
+        'Cache-Control': 'no-store',
+      },
     });
   }
 

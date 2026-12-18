@@ -56,8 +56,8 @@ export async function fulfillPaidOrder(params: {
   let setupPasswordUrl: string | null = null;
   let enrolled = false;
 
-  // 1. Course enrollment flow
-  if (product?.category === 'curso') {
+  // 1. Ensure user account exists for Course & E-book buyers (so they can always access /mi-aula/ or /mi-cuenta/)
+  if (product?.category === 'curso' || product?.category === 'ebook') {
     if (!userId && cleanEmail) {
       const { data: existingProfile } = await admin
         .from('profiles')
@@ -78,14 +78,18 @@ export async function fulfillPaidOrder(params: {
           const { data: linkData } = await admin.auth.admin.generateLink({
             type: 'recovery',
             email: cleanEmail,
-            options: { redirectTo: `${siteUrl}/mi-aula/` },
           });
-          setupPasswordUrl = linkData?.properties?.action_link || null;
+          const hashedToken = linkData?.properties?.hashed_token;
+          setupPasswordUrl = hashedToken
+            ? `${siteUrl}/recuperar-clave/?token_hash=${encodeURIComponent(hashedToken)}&type=recovery`
+            : null;
         }
       }
     }
+  }
 
-    if (userId) {
+  // 1b. Course enrollment flow
+  if (product?.category === 'curso' && userId) {
       const { data: course } = await admin
         .from('courses')
         .select('id')
@@ -104,7 +108,6 @@ export async function fulfillPaidOrder(params: {
         );
         if (!enrollErr) enrolled = true;
       }
-    }
   }
 
   // 2. Mark order as paid
@@ -162,11 +165,11 @@ export async function fulfillPaidOrder(params: {
         .filter(Boolean);
 
       for (const path of rawPaths) {
+        const filename = path.split('/').pop() || `${product.slug}.pdf`;
         const { data: signed } = await admin.storage
           .from('ebooks-files')
-          .createSignedUrl(path, 60 * 60 * 24 * 7); // 7 days
+          .createSignedUrl(path, 60 * 60 * 24 * 7, { download: filename }); // 7 days
         if (signed?.signedUrl) {
-          const filename = path.split('/').pop() || product.title;
           downloadLinks.push({ label: filename, url: signed.signedUrl });
         }
       }
@@ -175,6 +178,8 @@ export async function fulfillPaidOrder(params: {
         customerName,
         productTitle: product.title,
         downloadLinks,
+        accountUrl: `${siteUrl}/mi-cuenta/`,
+        setupPasswordUrl,
       });
       const res = await sendEmail({ to: cleanEmail, ...msg });
       emailSent = res.sent;
