@@ -109,46 +109,48 @@ const tokenHash = Astro.url.searchParams.get('token_hash') || '';
 </style>
 
 <script is:inline>
-  const form = document.getElementById('form-complete-reset');
-  const msg = document.getElementById('reset-msg');
-  const btn = document.getElementById('btn-save-pass');
+  (function () {
+    const resetForm = document.getElementById('form-complete-reset');
+    const resetMsg = document.getElementById('reset-msg');
+    const saveBtn = document.getElementById('btn-save-pass');
 
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const tokenHash = String(fd.get('tokenHash') || '');
-    const password = String(fd.get('password') || '');
-    const confirmPassword = String(fd.get('confirmPassword') || '');
+    resetForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(resetForm);
+      const tokenHash = String(fd.get('tokenHash') || '');
+      const password = String(fd.get('password') || '');
+      const confirmPassword = String(fd.get('confirmPassword') || '');
 
-    msg.classList.remove('is-ok');
-    if (password.length < 6) {
-      msg.textContent = 'La contraseña debe tener al menos 6 caracteres.';
-      return;
-    }
-    if (password !== confirmPassword) {
-      msg.textContent = 'Las contraseñas no coinciden.';
-      return;
-    }
+      resetMsg.classList.remove('is-ok');
+      if (password.length < 6) {
+        resetMsg.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+        return;
+      }
+      if (password !== confirmPassword) {
+        resetMsg.textContent = 'Las contraseñas no coinciden.';
+        return;
+      }
 
-    btn.disabled = true;
-    msg.textContent = 'Guardando nueva contraseña...';
+      saveBtn.disabled = true;
+      resetMsg.textContent = 'Guardando nueva contraseña...';
 
-    try {
-      const res = await fetch('/api/auth/complete-reset/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tokenHash, password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'No se pudo actualizar la contraseña.');
-      msg.classList.add('is-ok');
-      msg.textContent = '¡Listo! Contraseña actualizada. Redirigiendo a tu aula...';
-      setTimeout(() => {
-        window.location.href = data.redirectTo || '/mi-aula/';
-      }, 900);
-    } catch (err) {
-      msg.textContent = err.message || 'Ocurrió un error. Probá pedir un nuevo enlace.';
-      btn.disabled = false;
-    }
-  });
+      try {
+        const res = await fetch('/api/auth/complete-reset/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tokenHash, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No se pudo actualizar la contraseña.');
+        resetMsg.classList.add('is-ok');
+        resetMsg.textContent = '¡Listo! Contraseña actualizada. Redirigiendo a tu aula...';
+        setTimeout(() => {
+          window.location.href = data.redirectTo || '/mi-aula/';
+        }, 800);
+      } catch (err) {
+        resetMsg.textContent = err.message || 'Ocurrió un error. Probá pedir un nuevo enlace.';
+        saveBtn.disabled = false;
+      }
+    });
+  })();
 </script>

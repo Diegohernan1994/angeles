@@ -52,22 +52,24 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
 </header>
 
 <script is:inline>
-  const btn = document.getElementById('menu-toggle-btn');
-  const nav = document.getElementById('angeles-nav-menu');
-  if (btn && nav) {
-    btn.addEventListener('click', () => {
-      const open = nav.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', String(open));
-    });
-    nav.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => {
-        if (window.innerWidth <= 1200) {
-          nav.classList.remove('is-open');
-          btn.setAttribute('aria-expanded', 'false');
-        }
+  (function () {
+    const menuBtn = document.getElementById('menu-toggle-btn');
+    const navMenu = document.getElementById('angeles-nav-menu');
+    if (menuBtn && navMenu) {
+      menuBtn.addEventListener('click', () => {
+        const open = navMenu.classList.toggle('is-open');
+        menuBtn.setAttribute('aria-expanded', String(open));
       });
-    });
-  }
+      navMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth <= 1200) {
+            navMenu.classList.remove('is-open');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+    }
+  })();
 
   // Botón dinámico: "Iniciar sesión" (vuelve a la página actual) -> "Aula" cuando está conectado
   (function () {
