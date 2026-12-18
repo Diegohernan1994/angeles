@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/navigation';
 import { getAuthenticatedProfile, isSupabaseConfigured } from '../lib/supabase';
 
 export const prerender = false;
@@ -15,9 +16,10 @@ if (configured && !auth) {
 let purchasedCourses: any[] = [];
 let purchasedEbooks: any[] = [];
 let userOrders: any[] = [];
+let userTickets: any[] = [];
 
 if (auth) {
-  const [enrRes, ordRes, progRes, ebRes] = await Promise.all([
+  const [enrRes, ordRes, progRes, ebRes, tkRes] = await Promise.all([
     auth.supabase
       .from('enrollments')
       .select('id, status, enrolled_at, courses (id, slug, title, description, thumbnail_url)')
@@ -41,9 +43,16 @@ if (auth) {
       .neq('slug', 'e-book-coleccion-completa')
       .eq('is_active', true)
       .order('created_at', { ascending: true }),
+    auth.supabase
+      .from('support_tickets')
+      .select('id, category, subject, status, created_at, screenshot_path')
+      .eq('user_id', auth.user.id)
+      .order('created_at', { ascending: false })
+      .limit(15),
   ]);
 
   userOrders = ordRes.data || [];
+  userTickets = tkRes.data || [];
   const allSingleEbooks = ebRes.data || [];
   if (auth.profile.role === 'admin') {
     purchasedEbooks = allSingleEbooks;
@@ -212,7 +221,80 @@ if (auth) {
         </div>
       </div>
 
-      <!-- 3. HISTORIAL DE COMPRAS -->
+      <!-- 4. SOPORTE Y TICKETS -->
+      <div class="acct-section" id="soporte">
+        <h2>Soporte y Ayuda</h2>
+        <div class="acct-two-cols">
+          <div class="acct-card">
+            <h3>Reportar un problema técnico</h3>
+            <p class="acct-help-sub">
+              Usá este formulario <strong>solo para problemas técnicos</strong> (video que no carga, error con un PDF, acceso a tu cuenta o inconveniente con un pago). Podés adjuntar una captura de pantalla.
+            </p>
+            <form id="form-support-ticket" class="acct-form" enctype="multipart/form-data">
+              <label>
+                Tipo de problema técnico
+                <select name="category" required>
+                  <option value="video_pdf">No puedo ver un video o PDF / Flipbook 3D</option>
+                  <option value="pago_acceso">Problema con un pago o acceso al curso</option>
+                  <option value="cuenta_clave">Problema con mi cuenta, email o contraseña</option>
+                  <option value="error_sitio">Error visual o técnico en el sitio</option>
+                  <option value="otro_tecnico">Otro problema técnico</option>
+                </select>
+              </label>
+              <label>
+                Asunto
+                <input type="text" name="subject" required maxlength="140" placeholder="Ej: No me abre el PDF del Módulo 2" />
+              </label>
+              <label>
+                Contanos qué pasó
+                <textarea name="description" rows="4" required placeholder="Indicá en qué página estabas, desde qué dispositivo (celular o PC) y qué error te apareció..."></textarea>
+              </label>
+              <label>
+                Captura de pantalla (opcional · PNG, JPG o WebP · máx. 5 MB)
+                <input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" class="acct-file" />
+              </label>
+              <button type="submit" class="btn-angeles">Enviar ticket técnico</button>
+              <p class="acct-msg" id="ticket-msg" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div class="acct-card acct-wa-card">
+            <h3>¿Tenés una duda sobre un curso, asesoría o E-book?</h3>
+            <p class="acct-help-sub">
+              Si tu consulta es sobre el <strong>contenido de las clases, Feng Shui, horarios de asesorías, tu plano o algún E-book</strong>, escribile directamente a Ángeles por WhatsApp para que te asesore personalmente.
+            </p>
+            <a
+              href={`${SITE_CONFIG.whatsappUrl}?text=${encodeURIComponent('Hola Ángeles, tengo una consulta sobre un curso / E-book desde Mi Cuenta:')}`}
+              target="_blank"
+              rel="noopener"
+              class="btn-angeles"
+            >
+              Escribir a Ángeles por WhatsApp
+            </a>
+
+            {userTickets.length > 0 && (
+              <div class="acct-my-tickets">
+                <h4>Tus tickets técnicos recientes</h4>
+                <ul class="ticket-list">
+                  {userTickets.map((t: any) => (
+                    <li>
+                      <div>
+                        <strong>{t.subject}</strong>
+                        <small>{new Date(t.created_at).toLocaleDateString('es-AR')}{t.screenshot_path ? ' · Con captura' : ''}</small>
+                      </div>
+                      <span class={`tk-badge tk-badge--${t.status}`}>
+                        {t.status === 'resolved' ? 'Resuelto' : t.status === 'in_progress' ? 'En revisión' : 'Enviado'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. HISTORIAL DE COMPRAS -->
       {userOrders.length > 0 && (
         <div class="acct-section">
           <div class="acct-card">
@@ -280,6 +362,38 @@ if (auth) {
         btn.disabled = false;
       }
     });
+  });
+
+  // Submit technical support ticket with optional screenshot
+  document.getElementById('form-support-ticket')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const msg = document.getElementById('ticket-msg');
+    const btn = form.querySelector('button[type="submit"]');
+    const fd = new FormData(form);
+
+    btn.disabled = true;
+    msg.textContent = 'Enviando ticket técnico...';
+    msg.className = 'acct-msg';
+
+    try {
+      const res = await fetch('/api/support/ticket/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'No se pudo enviar el ticket.');
+      msg.textContent = json.message || '¡Ticket enviado correctamente!';
+      msg.className = 'acct-msg is-ok';
+      form.reset();
+      setTimeout(() => window.location.reload(), 1200);
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'acct-msg is-err';
+    } finally {
+      btn.disabled = false;
+    }
   });
 </script>
 
@@ -429,8 +543,9 @@ if (auth) {
     text-transform: uppercase;
     color: #6a6a6a;
   }
-  .acct-form input {
-    height: 44px;
+  .acct-form input,
+  .acct-form select,
+  .acct-form textarea {
     padding: 10px 14px;
     border: 1px solid #d9cec6;
     font-family: var(--font-sans);
@@ -438,10 +553,89 @@ if (auth) {
     background: #fcfbf9;
     color: #262626;
   }
-  .acct-form input:focus {
+  .acct-form input:not(.acct-file),
+  .acct-form select {
+    height: 44px;
+  }
+  .acct-form input:focus,
+  .acct-form select:focus,
+  .acct-form textarea:focus {
     outline: none;
     border-color: #d78e8e;
     background: #ffffff;
+  }
+  .acct-card h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 500;
+    color: #262626;
+  }
+  .acct-help-sub {
+    margin: 0 0 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5c5550;
+  }
+  .acct-wa-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .acct-my-tickets {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #eee5df;
+    width: 100%;
+  }
+  .acct-my-tickets h4 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #8a7f78;
+  }
+  .ticket-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .ticket-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #faf7f4;
+    border: 1px solid #eee5df;
+  }
+  .ticket-list strong {
+    display: block;
+    font-size: 13.5px;
+    color: #262626;
+  }
+  .ticket-list small {
+    font-size: 11.5px;
+    color: #8a7f78;
+  }
+  .tk-badge {
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tk-badge--open {
+    background: #fef4e0;
+    color: #8a5a00;
+  }
+  .tk-badge--in_progress {
+    background: #e6f0fb;
+    color: #1c5496;
+  }
+  .tk-badge--resolved {
+    background: #e6f4ea;
+    color: #1e6b3a;
   }
   .acct-msg {
     margin: 2px 0 0;

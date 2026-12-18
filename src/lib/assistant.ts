@@ -140,6 +140,10 @@ CAMBIAR CORREO, NOMBRE O CONTRASEÑA / VER E-BOOKS:
 - Entrá a "Mi cuenta" en el menú superior (/mi-cuenta/).
 - Ahí podés: editar tu Nombre y apellido, actualizar tu Correo electrónico (te pide confirmación en el nuevo mail), cambiar tu Contraseña, ver tus cursos comprados y leer tus E-books en el lector Flipbook 3D.
 
+SOPORTE TÉCNICO VS CONSULTAS DEL CURSO:
+- Si el usuario tiene un PROBLEMA TÉCNICO (video que no reproduce, PDF/Flipbook que no abre, error en la página, fallo al pagar o al entrar a la cuenta): debe abrir un **Ticket Técnico** en /mi-cuenta/#soporte (puede subir una captura de pantalla y llega directo al soporte técnico). Si aún no inició sesión, primero entra en /mi-aula/?next=/mi-cuenta/#soporte.
+- Si el usuario tiene una DUDA O RECLAMO SOBRE EL CONTENIDO DE UN CURSO, E-BOOK O ASESORÍA (temas de Feng Shui, clases, planos, horarios): derivarlo siempre al WhatsApp de Ángeles (${SITE_CONFIG.whatsappUrl}), nunca al ticket técnico.
+
 CONTACTO HUMANO DIRECTO:
 - WhatsApp oficial: ${SITE_CONFIG.whatsappUrl}
 - Email: ${SITE_CONFIG.email}
@@ -208,6 +212,36 @@ function deterministicStrictReply(
         'En este momento **no hay cupones de descuento públicos vigentes**. Si recibiste un código especial por correo o redes, podés cargarlo en el checkout en el campo **"¿Tenés un cupón de descuento?"** y tocar **Aplicar** antes de pagar.',
       actions: [
         { label: 'Ver catálogo y precios', href: '/mis-cursos/' },
+      ],
+    };
+  }
+
+  // 0b. Technical issues / tickets / bugs / screenshots
+  if (
+    /(ticket|soporte tecnico|problema tecnico|reclamo tecnico|no carga|no me carga|no abre|no funciona|no anda|error en la pagina|error tecnico|bug|falla|captura|pantalla en blanco|no reproduce)/.test(
+      q
+    )
+  ) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Para **problemas técnicos** (videos o PDFs que no cargan, errores en la web, inconvenientes de acceso o pagos), podés enviar un **Ticket Técnico** con captura de pantalla:\n1. Entrá a **Mi Cuenta** → sección **Soporte y Ayuda** (`/mi-cuenta/#soporte`).\n2. Elegí el tipo de problema, contanos qué pasó y adjuntá tu captura de pantalla.\n3. El reclamo llega directo al equipo de soporte técnico y te respondemos a tu correo.\n\n*(Si tu duda es sobre el contenido de un curso o E-book, escribile directo a Ángeles por WhatsApp.)*',
+      actions: [
+        { label: 'Abrir Ticket Técnico', href: '/mi-cuenta/#soporte' },
+        { label: 'Duda de curso / E-book (WhatsApp Ángeles)', href: SITE_CONFIG.whatsappUrl, external: true },
+      ],
+    };
+  }
+
+  // 0c. Course or E-book content doubts -> Ángeles WhatsApp
+  if (/(duda.*(curso|ebook|e-book|clase|feng shui)|reclamo.*(curso|ebook|e-book)|consulta.*(curso|ebook|contenido))/.test(q)) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        'Para dudas o consultas sobre el **contenido de un curso, E-book o asesoría**, escribile directamente a **Ángeles por WhatsApp** para que te ayude personalmente.\n\n*(Si lo que tenés es un error técnico con el sitio, video o PDF, cargá un Ticket Técnico en `/mi-cuenta/#soporte`.)*',
+      actions: [
+        { label: 'Escribir a Ángeles por WhatsApp', href: SITE_CONFIG.whatsappUrl, external: true },
+        { label: 'Reportar problema técnico', href: '/mi-cuenta/#soporte' },
       ],
     };
   }
