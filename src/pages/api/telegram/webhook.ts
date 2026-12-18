@@ -436,14 +436,33 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ ok: true }), { status: 200, headers: okHeaders });
     }
 
-    // Cambiar precio (ARS y/o USD) en lenguaje natural
-    if (/precio|pesos|ars|dolar|usd|pone|subi|baja|cambia|actualiza/.test(q) && /\d/.test(q)) {
+    // Cambiar precio (ARS y/o USD) en lenguaje natural — con memoria del último producto usado
+    if (/precio|pesos|ars|dolar|usd|pone|ponelo|subi|baja|cambia|actualiza|vuelv|volv|dejalo|regresa|ajust/.test(q) && /\d/.test(q)) {
       const { data: products } = await admin
         .from('products')
         .select('id, slug, title, price_ars, price_usd')
         .eq('is_active', true);
 
-      const targetProd = findBestProduct(text, products || []);
+      let targetProd = findBestProduct(text, products || []);
+      let usedMemory = false;
+
+      // Si no nombró el producto (ej: "vuelve a 290 mil", "ponelo en 150 dólares"), usamos el último editado en este chat
+      if (!targetProd) {
+        const { data: lastAction } = await admin
+          .from('telegram_pending_actions')
+          .select('payload')
+          .eq('chat_id', chatId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const lastProdId = lastAction?.payload?.product_id;
+        if (lastProdId) {
+          targetProd = (products || []).find((p: any) => p.id === lastProdId) || null;
+          usedMemory = Boolean(targetProd);
+        }
+      }
+
       if (!targetProd) {
         await sendTelegramMessage(
           chatId,
@@ -458,7 +477,7 @@ export const POST: APIRoute = async ({ request }) => {
       let newArs = arsMatch ? parseSpanishNumber(arsMatch[1]) : null;
       let newUsd = usdMatch ? parseSpanishNumber(usdMatch[1]) : null;
 
-      // Si dijo solo un número sin aclarar moneda (ej: "poné Radiestesia a 150000"), inferimos por magnitud
+      // Si dijo solo un número sin aclarar moneda (ej: "vuelve a 290 mil"), inferimos por magnitud
       if (newArs == null && newUsd == null) {
         const genericMatch = q.match(/(?:a|en)\s+(\d[\d.,]*(?:\s*mil)?)/i);
         if (genericMatch) {
@@ -490,7 +509,9 @@ export const POST: APIRoute = async ({ request }) => {
         summary: `Actualizar precio de ${targetProd.title}`,
       });
 
-      const lines = [`📦 <b>Producto:</b> ${escapeTgHtml(targetProd.title)}`];
+      const lines = [
+        `📦 <b>Producto:</b> ${escapeTgHtml(targetProd.title)}${usedMemory ? ' <i>(último editado)</i>' : ''}`,
+      ];
       if (newArs != null) lines.push(`• Precio ARS: ${fmtARS(targetProd.price_ars)} → <b>${fmtARS(newArs)}</b>`);
       if (newUsd != null) lines.push(`• Precio USD: ${fmtUSD(targetProd.price_usd)} → <b>${fmtUSD(newUsd)}</b>`);
 
