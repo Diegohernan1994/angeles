@@ -50,7 +50,10 @@ if (auth && auth.profile.role === 'admin') {
           <h1>Panel de Gestión</h1>
           <p>Gestioná cursos, clases, precios ARS/USD y matrículas de alumnos sin WordPress.</p>
         </div>
-        <a href="/mi-aula/" class="btn-angeles btn-angeles--light">Volver a Mi Aula</a>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="/admin/contactos/" class="btn-angeles">CRM Contactos</a>
+          <a href="/mi-aula/" class="btn-angeles btn-angeles--light">Volver a Mi Aula</a>
+        </div>
       </div>
 
       {!configured ? (

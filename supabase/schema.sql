@@ -340,3 +340,34 @@ select p.id, p.slug, p.title, p.short_description, p.image_url
 from public.products p
 where p.category = 'curso'
 on conflict (slug) do nothing;
+
+
+-- 10. CONTACTS (Mini CRM + sincronización Mailrelay)
+create table if not exists public.contacts (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  full_name text not null default '',
+  phone text not null default '',
+  source text not null default 'manual',
+  status text not null default 'lead' check (status in ('lead', 'interesado', 'cliente', 'inactivo')),
+  tags text[] not null default '{}'::text[],
+  notes text not null default '',
+  mailrelay_synced boolean not null default false,
+  mailrelay_synced_at timestamptz,
+  mailrelay_error text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_contacts_status on public.contacts (status);
+create index if not exists idx_contacts_source on public.contacts (source);
+create index if not exists idx_contacts_mailrelay_synced on public.contacts (mailrelay_synced);
+create index if not exists idx_contacts_created_at on public.contacts (created_at desc);
+
+alter table public.contacts enable row level security;
+
+create policy "contacts_admin_all"
+  on public.contacts for all
+  to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());

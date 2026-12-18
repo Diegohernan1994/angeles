@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { createSupabaseServerClient, isSupabaseConfigured } from '../../../lib/supabase';
+import { upsertAndSyncContact } from '../../../lib/crm';
 
 export const prerender = false;
 
@@ -38,6 +39,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    // Save new campus signup in Mini CRM & sync to Mailrelay
+    await upsertAndSyncContact({
+      email: cleanEmail,
+      fullName: String(fullName || '').trim(),
+      source: 'registro-aula',
+      status: 'lead',
+      tags: ['registro-aula'],
+      autoSyncMailrelay: true,
+    }).catch(() => {});
 
     return new Response(
       JSON.stringify({

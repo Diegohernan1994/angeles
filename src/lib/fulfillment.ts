@@ -1,4 +1,5 @@
 import { createSupabaseAdminClient } from './supabase';
+import { upsertAndSyncContact } from './crm';
 import {
   buildAsesoriaConfirmationEmail,
   buildCourseWelcomeEmail,
@@ -122,6 +123,18 @@ export async function fulfillPaidOrder(params: {
       updated_at: new Date().toISOString(),
     })
     .eq('id', order.id);
+
+  // 2b. Save buyer in Mini CRM as 'cliente' and auto-sync to Mailrelay
+  if (cleanEmail && product) {
+    await upsertAndSyncContact({
+      email: cleanEmail,
+      fullName: customerName,
+      source: `compra-${product.category}`,
+      status: 'cliente',
+      tags: [`compra-${product.category}`, product.slug],
+      autoSyncMailrelay: true,
+    }).catch(() => {});
+  }
 
   // 3. Send transactional email via Resend
   let emailSent = false;

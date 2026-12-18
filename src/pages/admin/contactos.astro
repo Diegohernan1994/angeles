@@ -1,0 +1,669 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAuthenticatedProfile, isSupabaseConfigured } from '../../lib/supabase';
+import { isMailrelayConfigured } from '../../lib/crm';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+if (configured && (!auth || auth.profile.role !== 'admin')) {
+  return Astro.redirect('/mi-aula/?next=/admin/contactos/');
+}
+
+let contacts: any[] = [];
+if (auth && auth.profile.role === 'admin') {
+  const { data } = await auth.supabase
+    .from('contacts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(500);
+  contacts = data || [];
+}
+
+const mailrelayReady = isMailrelayConfigured();
+const totalCount = contacts.length;
+const clientesCount = contacts.filter((c) => c.status === 'cliente').length;
+const leadsCount = contacts.filter((c) => c.status === 'lead' || c.status === 'interesado').length;
+const syncedCount = contacts.filter((c) => c.mailrelay_synced).length;
+const pendingCount = totalCount - syncedCount;
+---
+
+<BaseLayout title="CRM de Contactos — Ángeles Achilles">
+  <section class="crm-wrap">
+    <div class="container">
+      <div class="crm-head">
+        <div>
+          <span class="eyebrow">Mini CRM · Mailrelay</span>
+          <h1>Gestión de Contactos</h1>
+          <p>Todos tus leads, suscriptores y compradores en un solo lugar, listos para enviar directo a Mailrelay.</p>
+        </div>
+        <div class="crm-head-actions">
+          <a href="/admin/" class="btn-angeles btn-angeles--light">← Panel Admin</a>
+          <a href="/api/admin/contacts/?format=csv" class="btn-angeles btn-angeles--light">Exportar CSV</a>
+          <button type="button" id="sync-all-btn" class="btn-angeles" disabled={!mailrelayReady || pendingCount === 0}>
+            Enviar pendientes a Mailrelay ({pendingCount})
+          </button>
+        </div>
+      </div>
+
+      {!mailrelayReady && (
+        <div class="crm-notice">
+          <strong>Mailrelay pendiente de API Key:</strong> Los contactos ya se guardan automáticamente acá en tu Mini CRM. Cuando cargues <code>MAILRELAY_API_KEY</code> en Cloudflare Pages, el envío a Mailrelay será 100% automático.
+        </div>
+      )}
+
+      <!-- KPIs -->
+      <div class="crm-kpis">
+        <div class="kpi-card">
+          <span>Total contactos</span>
+          <strong>{totalCount}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Leads / Interesados</span>
+          <strong>{leadsCount}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Clientes</span>
+          <strong>{clientesCount}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>En Mailrelay</span>
+          <strong>{syncedCount} / {totalCount}</strong>
+        </div>
+      </div>
+
+      <!-- ALTA + IMPORTACIÓN MASIVA -->
+      <div class="crm-two-cols">
+        <div class="crm-card">
+          <h2>+ Nuevo contacto</h2>
+          <form id="form-new-contact" class="crm-form">
+            <div class="crm-row-2">
+              <label>
+                Nombre y apellido
+                <input type="text" name="fullName" placeholder="Ej: Laura Pérez" />
+              </label>
+              <label>
+                Email *
+                <input type="email" name="email" required placeholder="laura@email.com" />
+              </label>
+            </div>
+            <div class="crm-row-2">
+              <label>
+                Teléfono / WhatsApp
+                <input type="text" name="phone" placeholder="+54 9 11 ..." />
+              </label>
+              <label>
+                Estado
+                <select name="status">
+                  <option value="lead">Lead</option>
+                  <option value="interesado">Interesado</option>
+                  <option value="cliente">Cliente</option>
+                  <option value="inactivo">Inactivo</option>
+                </select>
+              </label>
+            </div>
+            <div class="crm-row-2">
+              <label>
+                Etiquetas (separadas por coma)
+                <input type="text" name="tags" placeholder="feng-shui, consulta-mail" />
+              </label>
+              <label>
+                Notas
+                <input type="text" name="notes" placeholder="Ej: Pidió info del curso asincrónico" />
+              </label>
+            </div>
+            <label class="crm-check">
+              <input type="checkbox" name="syncMailrelay" checked />
+              Enviar automáticamente a Mailrelay al guardar
+            </label>
+            <button type="submit" class="btn-angeles">Guardar contacto</button>
+            <p class="crm-msg" id="msg-new" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="crm-card">
+          <h2>Importar lista desde tu correo o Excel</h2>
+          <p class="crm-sub">
+            Pegá emails (uno por línea, o formato <code>Nombre, email, teléfono</code>) para traer tus contactos actuales sin cargarlos uno por uno.
+          </p>
+          <form id="form-import-bulk" class="crm-form">
+            <label>
+              Lista de contactos
+              <textarea
+                name="rawText"
+                rows="5"
+                required
+                placeholder="María Gómez, maria@gmail.com, +54 9 11 5555-1234&#10;carlos@hotmail.com&#10;Ana Silva, ana@yahoo.com.ar"
+              ></textarea>
+            </label>
+            <label>
+              Etiqueta para esta importación
+              <input type="text" name="tag" value="import-correo" />
+            </label>
+            <label class="crm-check">
+              <input type="checkbox" name="syncMailrelay" checked={mailrelayReady} />
+              Enviar también a Mailrelay al importar
+            </label>
+            <button type="submit" class="btn-angeles">Importar contactos</button>
+            <p class="crm-msg" id="msg-import" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+
+      <!-- TABLA DE CONTACTOS -->
+      <div class="crm-card">
+        <div class="crm-table-head">
+          <h2>Base de contactos ({totalCount})</h2>
+          <div class="crm-filters">
+            <input type="search" id="crm-search" placeholder="Buscar por nombre, email, etiqueta o nota..." />
+            <select id="crm-status-filter">
+              <option value="all">Todos los estados</option>
+              <option value="lead">Lead</option>
+              <option value="interesado">Interesado</option>
+              <option value="cliente">Cliente</option>
+              <option value="inactivo">Inactivo</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="crm-msg" id="msg-global" aria-live="polite"></p>
+
+        {contacts.length === 0 ? (
+          <p style="margin:16px 0 0;">Todavía no hay contactos cargados. Agregá uno arriba o pegá tu lista del correo para empezar.</p>
+        ) : (
+          <div class="table-wrap">
+            <table id="crm-table">
+              <thead>
+                <tr>
+                  <th>Nombre / Email</th>
+                  <th>Teléfono</th>
+                  <th>Origen / Etiquetas</th>
+                  <th>Estado</th>
+                  <th>Notas</th>
+                  <th>Mailrelay</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contacts.map((c: any) => (
+                  <tr
+                    data-contact-id={c.id}
+                    data-status={c.status}
+                    data-search={`${c.full_name} ${c.email} ${c.phone} ${c.source} ${(c.tags || []).join(' ')} ${c.notes}`.toLowerCase()}
+                  >
+                    <td>
+                      <strong>{c.full_name || 'Sin nombre'}</strong>
+                      <div class="td-email">{c.email}</div>
+                      <small class="td-date">{new Date(c.created_at).toLocaleDateString('es-AR')}</small>
+                    </td>
+                    <td>{c.phone || '—'}</td>
+                    <td>
+                      <span class="tag-pill">{c.source}</span>
+                      {(c.tags || []).filter((t: string) => t !== c.source).map((t: string) => (
+                        <span class="tag-pill tag-pill--soft">{t}</span>
+                      ))}
+                    </td>
+                    <td>
+                      <select class="status-select" data-status-for={c.id}>
+                        <option value="lead" selected={c.status === 'lead'}>Lead</option>
+                        <option value="interesado" selected={c.status === 'interesado'}>Interesado</option>
+                        <option value="cliente" selected={c.status === 'cliente'}>Cliente</option>
+                        <option value="inactivo" selected={c.status === 'inactivo'}>Inactivo</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="note-input"
+                        data-note-for={c.id}
+                        value={c.notes || ''}
+                        placeholder="Agregar nota..."
+                      />
+                    </td>
+                    <td>
+                      {c.mailrelay_synced ? (
+                        <span class="mr-badge mr-badge--ok">✓ Enviado</span>
+                      ) : (
+                        <span class="mr-badge mr-badge--pending" title={c.mailrelay_error || 'Pendiente de envío'}>
+                          Pendiente
+                        </span>
+                      )}
+                    </td>
+                    <td class="td-actions">
+                      <button type="button" class="mini-btn" data-sync-id={c.id} title="Enviar a Mailrelay">
+                        Mailrelay
+                      </button>
+                      <button type="button" class="mini-btn mini-btn--del" data-del-id={c.id} title="Eliminar">
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  async function postCrm(payload) {
+    const res = await fetch('/api/admin/contacts/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `Error HTTP ${res.status}`);
+    return json;
+  }
+
+  // Create contact
+  document.getElementById('form-new-contact')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const msg = document.getElementById('msg-new');
+    const fd = new FormData(form);
+    msg.textContent = 'Guardando...';
+    try {
+      const res = await postCrm({
+        action: 'create',
+        fullName: fd.get('fullName'),
+        email: fd.get('email'),
+        phone: fd.get('phone'),
+        status: fd.get('status'),
+        tags: fd.get('tags'),
+        notes: fd.get('notes'),
+        syncMailrelay: fd.get('syncMailrelay') === 'on',
+      });
+      msg.textContent = res.mailrelaySynced
+        ? '✓ Contacto guardado y enviado a Mailrelay.'
+        : '✓ Contacto guardado en tu CRM.';
+      setTimeout(() => window.location.reload(), 600);
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  });
+
+  // Bulk import
+  document.getElementById('form-import-bulk')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const msg = document.getElementById('msg-import');
+    const fd = new FormData(form);
+    msg.textContent = 'Importando contactos...';
+    try {
+      const res = await postCrm({
+        action: 'import_bulk',
+        rawText: fd.get('rawText'),
+        tag: fd.get('tag'),
+        syncMailrelay: fd.get('syncMailrelay') === 'on',
+      });
+      msg.textContent = `✓ Importados: ${res.imported} contactos (${res.synced} enviados a Mailrelay).`;
+      setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  });
+
+  // Sync all pending to Mailrelay
+  document.getElementById('sync-all-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const msg = document.getElementById('msg-global');
+    btn.disabled = true;
+    msg.textContent = 'Sincronizando pendientes con Mailrelay...';
+    try {
+      const res = await postCrm({ action: 'sync_pending' });
+      msg.textContent = `✓ Enviados a Mailrelay: ${res.syncedCount} (fallidos: ${res.failedCount}).`;
+      setTimeout(() => window.location.reload(), 800);
+    } catch (err) {
+      msg.textContent = err.message;
+      btn.disabled = false;
+    }
+  });
+
+  // Inline status update
+  document.querySelectorAll('[data-status-for]').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      const id = sel.dataset.statusFor;
+      const row = sel.closest('tr');
+      try {
+        await postCrm({ action: 'update', id, status: sel.value });
+        if (row) row.dataset.status = sel.value;
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  // Inline notes update on blur
+  document.querySelectorAll('[data-note-for]').forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      const id = inp.dataset.noteFor;
+      try {
+        await postCrm({ action: 'update', id, notes: inp.value });
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  // Sync single contact to Mailrelay
+  document.querySelectorAll('[data-sync-id]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.syncId;
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        await postCrm({ action: 'sync_one', id });
+        window.location.reload();
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+        btn.textContent = 'Mailrelay';
+      }
+    });
+  });
+
+  // Delete contact
+  document.querySelectorAll('[data-del-id]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('¿Eliminar este contacto del CRM?')) return;
+      const id = btn.dataset.delId;
+      try {
+        await postCrm({ action: 'delete', id });
+        btn.closest('tr')?.remove();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  // Search & status filter
+  const searchEl = document.getElementById('crm-search');
+  const filterEl = document.getElementById('crm-status-filter');
+  function applyFilters() {
+    const q = (searchEl?.value || '').trim().toLowerCase();
+    const st = filterEl?.value || 'all';
+    document.querySelectorAll('#crm-table tbody tr').forEach((tr) => {
+      const matchQ = !q || (tr.dataset.search || '').includes(q);
+      const matchSt = st === 'all' || tr.dataset.status === st;
+      tr.style.display = matchQ && matchSt ? '' : 'none';
+    });
+  }
+  searchEl?.addEventListener('input', applyFilters);
+  filterEl?.addEventListener('change', applyFilters);
+</script>
+
+<style>
+  .crm-wrap {
+    padding: 44px 0 84px;
+  }
+  .crm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 26px;
+  }
+  .crm-head h1 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .crm-head p {
+    margin: 0;
+    font-size: 14.5px;
+  }
+  .crm-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .crm-head-actions .btn-angeles {
+    padding: 13px 18px;
+    font-size: 12px;
+  }
+  .crm-notice {
+    background: #fff7ed;
+    border: 1px solid #f0c9a6;
+    color: #7c3a0f;
+    padding: 14px 18px;
+    font-size: 13.5px;
+    margin-bottom: 24px;
+  }
+  .crm-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  .kpi-card {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 18px 20px;
+  }
+  .kpi-card span {
+    display: block;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #8a7f78;
+    margin-bottom: 6px;
+  }
+  .kpi-card strong {
+    font-size: 26px;
+    font-weight: 500;
+    color: #262626;
+  }
+  .crm-two-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 26px;
+  }
+  .crm-card {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 24px;
+  }
+  .crm-card h2 {
+    margin: 0 0 14px;
+    font-size: 17px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .crm-sub {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .crm-form {
+    display: grid;
+    gap: 12px;
+  }
+  .crm-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .crm-form label {
+    display: grid;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #6a6a6a;
+  }
+  .crm-form input[type='text'],
+  .crm-form input[type='email'],
+  .crm-form select,
+  .crm-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d9cec6;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    background: #fcfbf9;
+    color: #262626;
+  }
+  .crm-check {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px !important;
+    text-transform: none !important;
+    font-weight: 500 !important;
+    color: #262626 !important;
+  }
+  .crm-msg {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    color: #262626;
+    min-height: 18px;
+  }
+  .crm-table-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .crm-table-head h2 {
+    margin: 0;
+  }
+  .crm-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .crm-filters input,
+  .crm-filters select {
+    padding: 9px 12px;
+    border: 1px solid #d9cec6;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+  }
+  .crm-filters input {
+    min-width: 260px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th,
+  td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #eee5df;
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #8a7f78;
+  }
+  .td-email {
+    font-size: 13px;
+    color: #5c5550;
+  }
+  .td-date {
+    font-size: 11px;
+    color: #9b928c;
+  }
+  .tag-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    font-size: 11px;
+    background: #f1e8e7;
+    color: #7c4b4b;
+    margin: 2px 4px 2px 0;
+  }
+  .tag-pill--soft {
+    background: #f4f1eb;
+    color: #6a6a6a;
+  }
+  .status-select,
+  .note-input {
+    padding: 6px 8px;
+    border: 1px solid #dfd5cc;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    background: #ffffff;
+  }
+  .note-input {
+    min-width: 150px;
+    width: 100%;
+  }
+  .mr-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .mr-badge--ok {
+    background: #e6f4ea;
+    color: #1e6b3a;
+  }
+  .mr-badge--pending {
+    background: #fef4e0;
+    color: #8a5a00;
+  }
+  .td-actions {
+    white-space: nowrap;
+    display: flex;
+    gap: 6px;
+  }
+  .mini-btn {
+    padding: 6px 10px;
+    border: 1px solid #d78e8e;
+    background: #ffffff;
+    color: #d78e8e;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mini-btn:hover {
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  .mini-btn--del {
+    border-color: #d9cec6;
+    color: #8a7f78;
+  }
+  .mini-btn--del:hover {
+    background: #b43c3c;
+    border-color: #b43c3c;
+    color: #ffffff;
+  }
+
+  @media (max-width: 960px) {
+    .crm-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .crm-two-cols,
+    .crm-row-2 {
+      grid-template-columns: 1fr;
+    }
+    .crm-filters input {
+      min-width: 100%;
+    }
+  }
+</style>
