@@ -26,7 +26,7 @@ export const PRODUCTS: Product[] = [
     category: 'curso',
     priceARS: 290000,
     priceUSD: 290,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2025/11/Bievenida-al-curso-tu-casa-tu-aliada-asincronico-1.webp',
+    image: '/uploads/2025/11/Bievenida-al-curso-tu-casa-tu-aliada-asincronico-1.webp',
     badge: '19 lecciones · A tu ritmo',
   },
   {
@@ -39,7 +39,7 @@ export const PRODUCTS: Product[] = [
     category: 'curso',
     priceARS: 290000,
     priceUSD: 290,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/09/Tu-casa-tu-aliada.webp',
+    image: '/uploads/2026/09/Tu-casa-tu-aliada.webp',
     badge: 'En vivo · Edición 2',
   },
   {
@@ -52,7 +52,7 @@ export const PRODUCTS: Product[] = [
     category: 'curso',
     priceARS: 120000,
     priceUSD: 120,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/09/Radiestesia-curso-.webp',
+    image: '/uploads/2026/09/Radiestesia-curso-.webp',
     badge: '12 lecciones · Online',
   },
   {
@@ -65,7 +65,7 @@ export const PRODUCTS: Product[] = [
     category: 'asesoria',
     priceARS: 160000,
     priceUSD: 160,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/09/terapia-para-tu-casa-frame-1.webp',
+    image: '/uploads/2026/09/terapia-para-tu-casa-frame-1.webp',
     badge: 'Asesoría 1:1',
   },
   {
@@ -78,7 +78,7 @@ export const PRODUCTS: Product[] = [
     category: 'asesoria',
     priceARS: 130000,
     priceUSD: 130,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2024/08/Angeles-Achilles-Espacios-Feng-Shui-Asesoria.jpg',
+    image: '/uploads/2024/08/Angeles-Achilles-Espacios-Feng-Shui-Asesoria.jpg',
     badge: '2 horas · 1:1',
   },
   {
@@ -92,7 +92,7 @@ export const PRODUCTS: Product[] = [
     priceARS: 24900,
     regularPriceARS: 31600,
     priceUSD: 25,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/08/e-book-sin-fondo.png',
+    image: '/uploads/2026/08/e-book-sin-fondo.png',
     badge: 'Pack Ahorro',
   },
   {
@@ -105,7 +105,7 @@ export const PRODUCTS: Product[] = [
     category: 'ebook',
     priceARS: 8900,
     priceUSD: 9,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/08/portada-ebook-1.jpg',
+    image: '/uploads/2026/08/portada-ebook-1.jpg',
   },
   {
     id: 'ebook-cuidado-inteligente',
@@ -117,7 +117,7 @@ export const PRODUCTS: Product[] = [
     category: 'ebook',
     priceARS: 7900,
     priceUSD: 8,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/08/portada-ebook-2.jpg',
+    image: '/uploads/2026/08/portada-ebook-2.jpg',
   },
   {
     id: 'ebook-plantas-potencian',
@@ -129,7 +129,7 @@ export const PRODUCTS: Product[] = [
     category: 'ebook',
     priceARS: 7900,
     priceUSD: 8,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/08/portada-ebook-3.jpg',
+    image: '/uploads/2026/08/portada-ebook-3.jpg',
   },
   {
     id: 'ebook-rituales-activacion',
@@ -141,7 +141,7 @@ export const PRODUCTS: Product[] = [
     category: 'ebook',
     priceARS: 6900,
     priceUSD: 7,
-    image: 'https://angelesachilles.com.ar/wp-content/uploads/2026/08/portada-ebook-4.jpg',
+    image: '/uploads/2026/08/portada-ebook-4.jpg',
   },
 ];
 
