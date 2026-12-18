@@ -143,6 +143,24 @@ const categoryLabel =
             />
           </label>
 
+          <div class="chk-coupon-box">
+            <label>
+              ¿Tenés un cupón de descuento? (opcional)
+              <div class="chk-coupon-row">
+                <input
+                  type="text"
+                  id="coupon-input"
+                  name="couponCode"
+                  placeholder="Ej: FENGSHUI10"
+                  autocomplete="off"
+                  value={Astro.url.searchParams.get('cupon')?.toUpperCase() || ''}
+                />
+                <button type="button" id="apply-coupon-btn" class="chk-coupon-btn">Aplicar</button>
+              </div>
+            </label>
+            <p id="coupon-msg" class="chk-coupon-msg" aria-live="polite"></p>
+          </div>
+
           <div class="chk-methods">
             <span class="chk-methods-label">Elegí tu medio de pago:</span>
 
@@ -152,7 +170,7 @@ const categoryLabel =
               data-provider="mercadopago"
               disabled={!mpReady}
             >
-              <span>🇦🇷 Pagar {formatARS(Number(product.price_ars))} con Mercado Pago</span>
+              <span id="mp-btn-label">🇦🇷 Pagar {formatARS(Number(product.price_ars))} con Mercado Pago</span>
               <small>Tarjetas de crédito/débito, dinero en cuenta o transferencia</small>
             </button>
 
@@ -162,7 +180,7 @@ const categoryLabel =
               data-provider="paypal"
               disabled={!ppReady}
             >
-              <span>🌎 Pagar {formatUSD(Number(product.price_usd))} con PayPal</span>
+              <span id="pp-btn-label">🌎 Pagar {formatUSD(Number(product.price_usd))} con PayPal</span>
               <small>Exterior · Tarjeta internacional o saldo PayPal</small>
             </button>
           </div>
@@ -190,6 +208,62 @@ const categoryLabel =
   const form = document.getElementById('checkout-form');
   const msg = document.getElementById('checkout-msg');
   const payButtons = document.querySelectorAll('.pay-btn');
+  const couponInput = document.getElementById('coupon-input');
+  const applyCouponBtn = document.getElementById('apply-coupon-btn');
+  const couponMsg = document.getElementById('coupon-msg');
+  const mpLabel = document.getElementById('mp-btn-label');
+  const ppLabel = document.getElementById('pp-btn-label');
+  let activeCouponCode = '';
+
+  function formatArsClient(n) {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      maximumFractionDigits: 0,
+    }).format(n);
+  }
+
+  async function validateCoupon() {
+    const code = String(couponInput?.value || '').trim().toUpperCase();
+    if (!code) {
+      activeCouponCode = '';
+      if (couponMsg) couponMsg.textContent = '';
+      return;
+    }
+    if (couponInput) couponInput.value = code;
+    if (applyCouponBtn) applyCouponBtn.disabled = true;
+    if (couponMsg) {
+      couponMsg.textContent = 'Validando cupón...';
+      couponMsg.className = 'chk-coupon-msg';
+    }
+    try {
+      const res = await fetch('/api/payments/validate-coupon/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, productSlug: form.dataset.slug }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Cupón inválido.');
+      activeCouponCode = data.code;
+      if (couponMsg) {
+        couponMsg.textContent = `✓ Cupón ${data.code} aplicado (-${data.discountPercent}%)${data.description ? ` · ${data.description}` : ''}`;
+        couponMsg.className = 'chk-coupon-msg is-ok';
+      }
+      if (mpLabel) mpLabel.textContent = `🇦🇷 Pagar ${formatArsClient(data.finalArs)} (-${data.discountPercent}%) con Mercado Pago`;
+      if (ppLabel) ppLabel.textContent = `🌎 Pagar US$ ${data.finalUsd} (-${data.discountPercent}%) con PayPal`;
+    } catch (err) {
+      activeCouponCode = '';
+      if (couponMsg) {
+        couponMsg.textContent = err.message;
+        couponMsg.className = 'chk-coupon-msg is-err';
+      }
+    } finally {
+      if (applyCouponBtn) applyCouponBtn.disabled = false;
+    }
+  }
+
+  applyCouponBtn?.addEventListener('click', validateCoupon);
+  if (couponInput?.value?.trim()) validateCoupon();
 
   payButtons.forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -200,6 +274,7 @@ const categoryLabel =
       const fd = new FormData(form);
       const customerName = String(fd.get('customerName') || '').trim();
       const customerEmail = String(fd.get('customerEmail') || '').trim();
+      const couponCode = activeCouponCode || String(couponInput?.value || '').trim().toUpperCase();
 
       payButtons.forEach((b) => (b.disabled = true));
       msg.textContent =
@@ -217,7 +292,7 @@ const categoryLabel =
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ productSlug: slug, customerName, customerEmail }),
+          body: JSON.stringify({ productSlug: slug, customerName, customerEmail, couponCode }),
         });
 
         const data = await res.json();
@@ -350,6 +425,48 @@ const categoryLabel =
     outline: none;
     border-color: #d78e8e;
     background: #ffffff;
+  }
+
+  .chk-coupon-box {
+    background: #faf7f4;
+    border: 1px solid #eadfd9;
+    padding: 14px;
+  }
+  .chk-coupon-row {
+    display: flex;
+    gap: 8px;
+  }
+  .chk-coupon-row input {
+    text-transform: uppercase;
+  }
+  .chk-coupon-btn {
+    padding: 0 18px;
+    border: 1px solid #d78e8e;
+    background: #ffffff;
+    color: #d78e8e;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chk-coupon-btn:hover {
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  .chk-coupon-msg {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    min-height: 16px;
+  }
+  .chk-coupon-msg.is-ok {
+    color: #1e6b3a;
+    font-weight: 600;
+  }
+  .chk-coupon-msg.is-err {
+    color: #b43c3c;
   }
 
   .chk-methods {

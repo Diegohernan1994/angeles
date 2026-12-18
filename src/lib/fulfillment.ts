@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient } from './supabase';
 import { upsertAndSyncContact } from './crm';
+import { incrementCouponUse } from './coupons';
 import {
   buildAsesoriaConfirmationEmail,
   buildCourseWelcomeEmail,
@@ -124,7 +125,12 @@ export async function fulfillPaidOrder(params: {
     })
     .eq('id', order.id);
 
-  // 2b. Save buyer in Mini CRM as 'cliente' and auto-sync to Mailrelay
+  // 2b. Increment coupon usage if order used one
+  if (order.metadata?.coupon_id) {
+    await incrementCouponUse(String(order.metadata.coupon_id));
+  }
+
+  // 2c. Save buyer in Mini CRM as 'cliente' and auto-sync to Mailrelay
   if (cleanEmail && product) {
     await upsertAndSyncContact({
       email: cleanEmail,

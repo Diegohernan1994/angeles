@@ -19,48 +19,104 @@ interface LiveProduct {
   title: string;
   category: string;
   price_ars: number;
+  regular_price_ars?: number | null;
   price_usd: number;
   landing_url: string;
 }
 
-async function getLiveCatalog(): Promise<LiveProduct[]> {
-  if (isSupabaseConfigured() && import.meta.env.SUPABASE_SERVICE_ROLE_KEY) {
-    try {
-      const admin = createSupabaseAdminClient();
-      const { data } = await admin
-        .from('products')
-        .select('slug, title, category, price_ars, price_usd, landing_url')
-        .eq('is_active', true)
-        .order('category', { ascending: true });
-      if (data?.length) return data as LiveProduct[];
-    } catch {
-      // fallback to static catalog
-    }
-  }
-  return PRODUCTS.map((p) => ({
+interface LiveCoupon {
+  code: string;
+  description: string;
+  discount_percent: number;
+  applies_to: string;
+  valid_until: string | null;
+}
+
+async function getLiveCatalogAndCoupons(): Promise<{ catalog: LiveProduct[]; coupons: LiveCoupon[] }> {
+  let catalog: LiveProduct[] = PRODUCTS.map((p) => ({
     slug: p.slug,
     title: p.title,
     category: p.category,
     price_ars: p.priceARS,
+    regular_price_ars: p.regularPriceARS ?? null,
     price_usd: p.priceUSD,
     landing_url: p.landingUrl,
   }));
+  let coupons: LiveCoupon[] = [];
+
+  if (isSupabaseConfigured() && import.meta.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const [pRes, cRes] = await Promise.all([
+        admin
+          .from('products')
+          .select('slug, title, category, price_ars, regular_price_ars, price_usd, landing_url')
+          .eq('is_active', true)
+          .order('category', { ascending: true }),
+        admin
+          .from('coupons')
+          .select('code, description, discount_percent, applies_to, valid_until, max_uses, uses_count')
+          .eq('is_active', true)
+          .eq('is_public', true)
+          .order('discount_percent', { ascending: false }),
+      ]);
+      if (pRes.data?.length) catalog = pRes.data as LiveProduct[];
+      const now = Date.now();
+      coupons = (cRes.data || [])
+        .filter((cp: any) => {
+          if (cp.valid_until && new Date(cp.valid_until).getTime() < now) return false;
+          if (cp.max_uses !== null && cp.uses_count >= cp.max_uses) return false;
+          return true;
+        })
+        .map((cp: any) => ({
+          code: cp.code,
+          description: cp.description || '',
+          discount_percent: cp.discount_percent,
+          applies_to: cp.applies_to,
+          valid_until: cp.valid_until,
+        }));
+    } catch {
+      // fallback to static catalog
+    }
+  }
+  return { catalog, coupons };
 }
 
-function buildStrictKnowledgeContext(catalog: LiveProduct[]): string {
+function formatAppliesTo(appliesTo: string): string {
+  if (appliesTo === 'curso') return 'cursos';
+  if (appliesTo === 'ebook') return 'e-books';
+  if (appliesTo === 'asesoria') return 'asesorías 1:1';
+  return 'todo el catálogo';
+}
+
+function buildStrictKnowledgeContext(catalog: LiveProduct[], coupons: LiveCoupon[]): string {
   const catalogLines = catalog
     .map(
       (p) =>
-        `- [${p.category.toUpperCase()}] ${p.title} | ARS: ${formatARS(Number(p.price_ars))} | USD: ${formatUSD(Number(p.price_usd))} | Comprar: /checkout/${p.slug}/ | Ficha: ${p.category === 'curso' ? `/cursos/${p.slug}/` : `/producto/${p.slug}/`}`
+        `- [${p.category.toUpperCase()}] ${p.title} | ARS: ${formatARS(Number(p.price_ars))}${p.regular_price_ars ? ` (antes ${formatARS(Number(p.regular_price_ars))})` : ''} | USD: ${formatUSD(Number(p.price_usd))} | Comprar: /checkout/${p.slug}/ | Ficha: ${p.category === 'curso' ? `/cursos/${p.slug}/` : `/producto/${p.slug}/`}`
     )
     .join('\n');
 
+  const couponsBlock =
+    coupons.length > 0
+      ? coupons
+          .map(
+            (c) =>
+              `- Código: ${c.code} | Descuento: ${c.discount_percent}% OFF | Aplica a: ${formatAppliesTo(c.applies_to)}${c.valid_until ? ` | Válido hasta: ${new Date(c.valid_until).toLocaleDateString('es-AR')}` : ''}${c.description ? ` | Detalle: ${c.description}` : ''}`
+          )
+          .join('\n')
+      : '- Actualmente NO hay ningún cupón de descuento activo. Nunca inventes códigos.';
+
   return `Sos la asistente virtual oficial del sitio de Ángeles Achilles (Feng Shui, Interiorismo y Armonización de Espacios).
-REGLA ABSOLUTA: Respondé ÚNICAMENTE con la información verificada de abajo. NUNCA inventes precios, fechas de inicio, descuentos, contenidos ni políticas que no figuren aquí. Si el usuario pregunta algo fuera de esta información (como consultas personales sobre su casa/plano o temas externos), indicá amablemente que solo podés ayudar con información del sitio y recomendale escribir directo por WhatsApp (${SITE_CONFIG.whatsappUrl}).
+REGLA ABSOLUTA: Respondé ÚNICAMENTE con la información verificada de abajo. NUNCA inventes precios, fechas de inicio, cupones, descuentos, contenidos ni políticas que no figuren aquí. Si el usuario pregunta algo fuera de esta información (como consultas personales sobre su casa/plano o temas externos), indicá amablemente que solo podés ayudar con información del sitio y recomendale escribir directo por WhatsApp (${SITE_CONFIG.whatsappUrl}).
 Usá español rioplatense cordial, claro y conciso (máximo 4-5 líneas o lista corta).
 
 CATÁLOGO Y PRECIOS ACTUALES:
 ${catalogLines}
+
+CUPONES DE DESCUENTO VIGENTES:
+${couponsBlock}
+- Cómo usar un cupón: entrar a comprar el producto (/checkout/<slug>/), escribir el código en el campo "¿Tenés un cupón de descuento?" y tocar "Aplicar". El descuento se calcula automáticamente antes de pagar con Mercado Pago o PayPal.
 
 MEDIOS DE PAGO:
 - Argentina (ARS): Mercado Pago (tarjetas de crédito, débito, dinero en cuenta o transferencia).
@@ -97,8 +153,64 @@ function normalizeText(s: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function deterministicStrictReply(message: string, catalog: LiveProduct[]): AssistantReply {
+function deterministicStrictReply(
+  message: string,
+  catalog: LiveProduct[],
+  coupons: LiveCoupon[]
+): AssistantReply {
   const q = normalizeText(message);
+
+  // 0. Coupons, discounts, promos
+  if (/(cupon|descuento|promo|promocion|oferta|codigo|rebaja|ahorro)/.test(q)) {
+    const promoProducts = catalog.filter(
+      (p) => p.regular_price_ars && Number(p.regular_price_ars) > Number(p.price_ars)
+    );
+
+    if (coupons.length > 0) {
+      const lines = coupons.map((c) => {
+        const exp = c.valid_until
+          ? ` (válido hasta el ${new Date(c.valid_until).toLocaleDateString('es-AR')})`
+          : '';
+        return `• Código \`${c.code}\`: **${c.discount_percent}% OFF** en ${formatAppliesTo(c.applies_to)}${exp}`;
+      });
+      const promoLine =
+        promoProducts.length > 0
+          ? `\n\nAdemás tenés precio promocional en **${promoProducts[0].title}** (${formatARS(Number(promoProducts[0].price_ars))} en lugar de ${formatARS(Number(promoProducts[0].regular_price_ars))}).`
+          : '';
+
+      const firstCoupon = coupons[0];
+      return {
+        mode: 'strict-kb',
+        reply:
+          `¡Sí! Actualmente tenés disponible:\n${lines.join('\n')}${promoLine}\n\n**Cómo usarlo:** entrá a comprar el producto, pegá el código en **"¿Tenés un cupón de descuento?"** y tocá **Aplicar** antes de elegir Mercado Pago o PayPal.`,
+        actions: [
+          { label: `Ir al catálogo (cupón ${firstCoupon.code})`, href: '/mis-cursos/' },
+          { label: 'Probar cupón en Checkout', href: `/checkout/curso-radiestesia/?cupon=${encodeURIComponent(firstCoupon.code)}` },
+        ],
+      };
+    }
+
+    if (promoProducts.length > 0) {
+      const p = promoProducts[0];
+      return {
+        mode: 'strict-kb',
+        reply: `En este momento **no hay un cupón de descuento activo**, pero sí tenemos precio promocional en **${p.title}**: **${formatARS(Number(p.price_ars))}** (antes ${formatARS(Number(p.regular_price_ars))}) o **${formatUSD(Number(p.price_usd))}**.\n\nSi recibís un cupón por mail o Instagram, podés ingresarlo en el paso de compra en **"¿Tenés un cupón de descuento?"** y tocar **Aplicar**.`,
+        actions: [
+          { label: `Ver ${p.title}`, href: `/producto/${p.slug}/` },
+          { label: 'Ver todo el catálogo', href: '/mis-cursos/' },
+        ],
+      };
+    }
+
+    return {
+      mode: 'strict-kb',
+      reply:
+        'En este momento **no hay cupones de descuento públicos vigentes**. Si recibiste un código especial por correo o redes, podés cargarlo en el checkout en el campo **"¿Tenés un cupón de descuento?"** y tocar **Aplicar** antes de pagar.',
+      actions: [
+        { label: 'Ver catálogo y precios', href: '/mis-cursos/' },
+      ],
+    };
+  }
 
   // 1. Login / password reset / migrated account
   if (
@@ -263,8 +375,8 @@ export async function answerAssistantQuery(
   message: string,
   history: Array<{ role: 'user' | 'assistant'; text: string }> = []
 ): Promise<AssistantReply> {
-  const catalog = await getLiveCatalog();
-  const baseReply = deterministicStrictReply(message, catalog);
+  const { catalog, coupons } = await getLiveCatalogAndCoupons();
+  const baseReply = deterministicStrictReply(message, catalog, coupons);
 
   // Optional Gemini Flash enhancement when GEMINI_API_KEY is configured in Cloudflare Pages
   const geminiKey = import.meta.env.GEMINI_API_KEY?.trim();
@@ -273,7 +385,7 @@ export async function answerAssistantQuery(
   }
 
   try {
-    const systemPrompt = buildStrictKnowledgeContext(catalog);
+    const systemPrompt = buildStrictKnowledgeContext(catalog, coupons);
     const contents = [
       ...history.slice(-6).map((h) => ({
         role: h.role === 'assistant' ? 'model' : 'user',

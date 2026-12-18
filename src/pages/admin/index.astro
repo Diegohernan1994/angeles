@@ -16,9 +16,10 @@ let modules: any[] = [];
 let products: any[] = [];
 let enrollments: any[] = [];
 let orders: any[] = [];
+let coupons: any[] = [];
 
 if (auth && auth.profile.role === 'admin') {
-  const [cRes, mRes, pRes, eRes, oRes] = await Promise.all([
+  const [cRes, mRes, pRes, eRes, oRes, cpRes] = await Promise.all([
     auth.supabase.from('courses').select('id, slug, title').order('created_at', { ascending: true }),
     auth.supabase.from('modules').select('id, course_id, title, sort_order').order('sort_order', { ascending: true }),
     auth.supabase.from('products').select('id, title, category, price_ars, price_usd').order('category', { ascending: true }),
@@ -32,12 +33,17 @@ if (auth && auth.profile.role === 'admin') {
       .select('id, customer_email, customer_name, provider, currency, amount, status, created_at, products(title)')
       .order('created_at', { ascending: false })
       .limit(50),
+    auth.supabase
+      .from('coupons')
+      .select('*')
+      .order('created_at', { ascending: false }),
   ]);
   courses = cRes.data || [];
   modules = mRes.data || [];
   products = pRes.data || [];
   enrollments = eRes.data || [];
   orders = oRes.data || [];
+  coupons = cpRes.data || [];
 }
 ---
 
@@ -225,6 +231,79 @@ if (auth && auth.profile.role === 'admin') {
               </div>
             )}
           </div>
+          <!-- 6. CUPONES DE DESCUENTO -->
+          <div class="admin-card">
+            <h2>6. Cupones de Descuento (Checkout + Mascota IA)</h2>
+            <form class="inline-form" data-admin-action="create_coupon" style="flex-wrap:wrap;">
+              <input type="text" name="code" required placeholder="Código (ej: FENGSHUI10)" style="text-transform:uppercase;" />
+              <input type="number" name="discountPercent" required min="1" max="90" placeholder="% Desc." style="max-width:110px;" />
+              <select name="appliesTo">
+                <option value="all">Todo el catálogo</option>
+                <option value="curso">Solo Cursos</option>
+                <option value="ebook">Solo E-books</option>
+                <option value="asesoria">Solo Asesorías</option>
+              </select>
+              <input type="date" name="validUntil" title="Válido hasta (opcional)" />
+              <input type="text" name="description" placeholder="Descripción breve (opcional)" />
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;text-transform:none;">
+                <input type="checkbox" name="isPublic" checked style="width:auto;height:auto;" />
+                Visible para Mascota IA
+              </label>
+              <button type="submit" class="btn-angeles">Crear cupón</button>
+            </form>
+            <p class="admin-msg" aria-live="polite"></p>
+
+            {coupons.length > 0 && (
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Descuento</th>
+                      <th>Aplica a</th>
+                      <th>Vence</th>
+                      <th>Mascota IA</th>
+                      <th>Usos</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {coupons.map((cp: any) => (
+                      <tr>
+                        <td><strong><code>{cp.code}</code></strong></td>
+                        <td>{cp.discount_percent}%</td>
+                        <td>{cp.applies_to}</td>
+                        <td>{cp.valid_until ? new Date(cp.valid_until).toLocaleDateString('es-AR') : 'Sin vencimiento'}</td>
+                        <td>{cp.is_public ? 'Sí' : 'Privado'}</td>
+                        <td>{cp.uses_count}</td>
+                        <td>{cp.is_active ? 'Activo' : 'Pausado'}</td>
+                        <td style="display:flex;gap:6px;">
+                          <button
+                            type="button"
+                            class="btn-angeles btn-angeles--light coupon-toggle-btn"
+                            data-coupon-id={cp.id}
+                            data-next-active={String(!cp.is_active)}
+                            style="padding:6px 10px;font-size:11px;"
+                          >
+                            {cp.is_active ? 'Pausar' : 'Activar'}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-angeles coupon-del-btn"
+                            data-coupon-id={cp.id}
+                            style="padding:6px 10px;font-size:11px;background:#b43c3c;border-color:#b43c3c;"
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -267,6 +346,32 @@ if (auth && auth.profile.role === 'admin') {
         body: JSON.stringify({ action: 'update_price', productId: id, priceArs, priceUsd }),
       });
       btn.textContent = res.ok ? '✓ Listo' : 'Error';
+    });
+  });
+
+  document.querySelectorAll('.coupon-toggle-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const couponId = btn.dataset.couponId;
+      const isActive = btn.dataset.nextActive === 'true';
+      const res = await fetch('/api/admin/manage/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'toggle_coupon', couponId, isActive }),
+      });
+      if (res.ok) window.location.reload();
+    });
+  });
+
+  document.querySelectorAll('.coupon-del-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('¿Eliminar este cupón?')) return;
+      const couponId = btn.dataset.couponId;
+      const res = await fetch('/api/admin/manage/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete_coupon', couponId }),
+      });
+      if (res.ok) window.location.reload();
     });
   });
 </script>

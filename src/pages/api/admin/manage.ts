@@ -116,6 +116,62 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
+    if (action === 'create_coupon') {
+      const code = String(body?.code || '').trim().toUpperCase().replace(/\s+/g, '');
+      const discountPercent = Number(body?.discountPercent || 0);
+      const appliesTo = ['all', 'curso', 'ebook', 'asesoria'].includes(body?.appliesTo)
+        ? body.appliesTo
+        : 'all';
+      const description = String(body?.description || '').trim();
+      const validUntil = body?.validUntil ? new Date(`${body.validUntil}T23:59:59Z`).toISOString() : null;
+      const isPublic = body?.isPublic === 'on' || body?.isPublic === true || body?.isPublic === 'true';
+
+      if (!code || discountPercent < 1 || discountPercent > 90) {
+        return new Response(
+          JSON.stringify({ error: 'Ingresá un código y un descuento entre 1% y 90%.' }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const { error } = await auth.supabase.from('coupons').insert({
+        code,
+        discount_percent: discountPercent,
+        applies_to: appliesTo,
+        description,
+        valid_until: validUntil,
+        is_public: isPublic,
+        is_active: true,
+      });
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (action === 'toggle_coupon') {
+      const { couponId, isActive } = body;
+      const { error } = await auth.supabase
+        .from('coupons')
+        .update({ is_active: Boolean(isActive) })
+        .eq('id', couponId);
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (action === 'delete_coupon') {
+      const { couponId } = body;
+      const { error } = await auth.supabase.from('coupons').delete().eq('id', couponId);
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     return new Response(JSON.stringify({ error: 'Acción no reconocida.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
