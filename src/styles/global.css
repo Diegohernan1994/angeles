@@ -180,3 +180,35 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* Botón mostrar/ocultar contraseña en todos los campos password */
+.pw-field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.pw-field-wrap > input {
+  width: 100%;
+  padding-right: 44px !important;
+}
+.pw-toggle-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a837b;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.pw-toggle-btn:hover {
+  color: var(--color-rose);
+  background: rgba(206, 139, 137, 0.1);
+}
