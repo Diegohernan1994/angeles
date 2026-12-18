@@ -1,5 +1,9 @@
 import type { APIRoute } from 'astro';
-import { createSupabaseServerClient, isSupabaseConfigured } from '../../../lib/supabase';
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from '../../../lib/supabase';
 
 export const prerender = false;
 
@@ -30,23 +34,35 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     const supabase = createSupabaseServerClient(request, cookies);
-    const { error: verifyErr } = await supabase.auth.verifyOtp({
+    const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
       type: 'recovery',
     });
 
-    if (verifyErr) {
+    if (verifyErr || !verifyData?.user?.id) {
       return new Response(
         JSON.stringify({
-          error: 'El enlace venció o ya fue usado. Pedí uno nuevo desde "Olvidé mi contraseña".',
+          error: 'El enlace venció o ya fue usado. Pedí uno nuevo desde "Olvidé mi clave".',
         }),
         { status: 400, headers }
       );
     }
 
-    const { error: updateErr } = await supabase.auth.updateUser({ password });
+    // Actualizamos la contraseña vía Admin API para garantizar persistencia inmediata en la misma request SSR
+    const admin = createSupabaseAdminClient();
+    const { error: updateErr } = await admin.auth.admin.updateUserById(verifyData.user.id, {
+      password,
+    });
     if (updateErr) {
       return new Response(JSON.stringify({ error: updateErr.message }), { status: 400, headers });
+    }
+
+    // Iniciamos sesión limpia con la nueva contraseña para dejar las cookies frescas
+    if (verifyData.user.email) {
+      await supabase.auth.signInWithPassword({
+        email: verifyData.user.email,
+        password,
+      });
     }
 
     return new Response(JSON.stringify({ ok: true, redirectTo: '/mi-aula/' }), {
