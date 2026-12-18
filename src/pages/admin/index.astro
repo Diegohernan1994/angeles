@@ -8,7 +8,7 @@ const configured = isSupabaseConfigured();
 const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
 
 if (configured && (!auth || auth.profile.role !== 'admin')) {
-  return Astro.redirect('/mi-aula/');
+  return Astro.redirect('/mi-aula/?next=/admin/');
 }
 
 let courses: any[] = [];
