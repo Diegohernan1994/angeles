@@ -1,63 +1,114 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE_CONFIG } from '../../data/navigation';
-import { createSupabaseAdminClient, isSupabaseConfigured } from '../../lib/supabase';
-import { getMercadoPagoPayment, isMercadoPagoConfigured } from '../../lib/payments';
+import {
+  createSupabaseAdminClient,
+  getAuthenticatedProfile,
+  isSupabaseConfigured,
+} from '../../lib/supabase';
+import {
+  getMercadoPagoPayment,
+  isMercadoPagoConfigured,
+  isValidUuid,
+  verifyMercadoPagoPaymentMatchesOrder,
+} from '../../lib/payments';
 import { fulfillPaidOrder } from '../../lib/fulfillment';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 const provider = Astro.url.searchParams.get('provider') || '';
-const orderId = Astro.url.searchParams.get('order_id') || '';
-const paymentId =
+const orderId = (Astro.url.searchParams.get('order_id') || '').trim();
+const paymentId = (
   Astro.url.searchParams.get('payment_id') ||
   Astro.url.searchParams.get('collection_id') ||
-  '';
-let status = (Astro.url.searchParams.get('status') || Astro.url.searchParams.get('collection_status') || 'pending').toLowerCase();
+  ''
+).trim();
+const urlHintStatus = (
+  Astro.url.searchParams.get('status') ||
+  Astro.url.searchParams.get('collection_status') ||
+  'pending'
+).toLowerCase();
+
+function maskEmail(email: string): string {
+  const [user, domain] = email.split('@');
+  if (!user || !domain) return 'tu correo electrónico';
+  if (user.length <= 2) return `${user[0] || '*'}***@${domain}`;
+  return `${user[0]}***${user[user.length - 1]}@${domain}`;
+}
 
 let order: any = null;
+let verifiedStatus: 'approved' | 'pending' | 'failure' =
+  urlHintStatus === 'failure' || urlHintStatus === 'cancelled' || urlHintStatus === 'rejected'
+    ? 'failure'
+    : 'pending';
 
-if (orderId && isSupabaseConfigured()) {
+const auth = isSupabaseConfigured()
+  ? await getAuthenticatedProfile(Astro.request, Astro.cookies)
+  : null;
+
+if (isValidUuid(orderId) && isSupabaseConfigured()) {
   try {
-    // If returning from Mercado Pago with a payment_id, verify directly with MP API and fulfill immediately
-    if (provider === 'mercadopago' && paymentId && isMercadoPagoConfigured()) {
-      const mpPayment = await getMercadoPagoPayment(paymentId);
-      const mpStatus = String(mpPayment?.status || '').toLowerCase();
-      if (mpStatus === 'approved' && String(mpPayment?.external_reference || '') === orderId) {
-        await fulfillPaidOrder({
-          orderId,
-          providerPaymentId: String(mpPayment.id),
-          siteUrl: Astro.url.origin,
-          extraMetadata: { mp_status: mpStatus, verified_on_return: true },
-        });
-        status = 'approved';
-      } else if (mpStatus === 'in_process' || mpStatus === 'pending') {
-        status = 'pending';
-      } else if (mpStatus === 'rejected' || mpStatus === 'cancelled') {
-        status = 'failure';
-      }
-    }
-
     const admin = createSupabaseAdminClient();
-    const { data } = await admin
+    const { data: initialOrder } = await admin
       .from('orders')
-      .select('id, status, currency, amount, customer_email, products (slug, title, category)')
+      .select('id, user_id, provider, status, currency, amount, customer_email, products (slug, title, category)')
       .eq('id', orderId)
       .maybeSingle();
 
-    if (data) {
-      order = data;
-      if (data.status === 'paid') status = 'approved';
-      else if (data.status === 'failed') status = 'failure';
+    if (initialOrder) {
+      order = initialOrder;
+
+      // Si regresa de Mercado Pago con un payment_id numérico, verificamos monto + moneda + referencia directo en la API oficial de MP
+      if (
+        order.status !== 'paid' &&
+        provider === 'mercadopago' &&
+        /^[0-9]+$/.test(paymentId) &&
+        isMercadoPagoConfigured()
+      ) {
+        const mpPayment = await getMercadoPagoPayment(paymentId);
+        const mpStatus = String(mpPayment?.status || '').toLowerCase();
+        if (mpStatus === 'approved') {
+          const check = verifyMercadoPagoPaymentMatchesOrder(mpPayment, order);
+          if (check.ok) {
+            await fulfillPaidOrder({
+              orderId,
+              providerPaymentId: String(mpPayment.id),
+              siteUrl: Astro.url.origin,
+              extraMetadata: {
+                mp_status: mpStatus,
+                mp_transaction_amount: mpPayment.transaction_amount,
+                verified_on_return: true,
+              },
+            });
+            order.status = 'paid';
+          }
+        } else if (mpStatus === 'rejected' || mpStatus === 'cancelled') {
+          verifiedStatus = 'failure';
+        }
+      }
+
+      // NUNCA mostrar "Pago confirmado" por parámetro de URL: solo si la base de datos confirma status === 'paid'
+      if (order.status === 'paid') {
+        verifiedStatus = 'approved';
+      } else if (order.status === 'failed' || order.status === 'refunded') {
+        verifiedStatus = 'failure';
+      }
     }
   } catch {
-    // Fallback to query status
+    // Si falla la consulta externa, nos mantenemos en estado seguro no aprobado
   }
 }
 
-const isApproved = status === 'approved' || status === 'paid';
-const isPending = status === 'pending' || status === 'in_process';
+const isApproved = verifiedStatus === 'approved' && order?.status === 'paid';
+const isPending = !isApproved && verifiedStatus === 'pending';
 const product = order?.products;
+const isOwner = Boolean(auth && order?.user_id && auth.user.id === order.user_id);
+const displayEmail = order?.customer_email
+  ? isOwner
+    ? order.customer_email
+    : maskEmail(String(order.customer_email))
+  : 'tu correo electrónico';
 ---
 
 <BaseLayout
@@ -83,7 +134,7 @@ const product = order?.products;
             )}
             <p>
               Enviamos el comprobante y las instrucciones de acceso a{' '}
-              <strong>{order?.customer_email || 'tu correo electrónico'}</strong>.
+              <strong>{displayEmail}</strong>.
             </p>
 
             {product?.category === 'curso' && (
@@ -93,8 +144,9 @@ const product = order?.products;
             )}
 
             {product?.category === 'ebook' && (
-              <div class="res-actions">
-                <a href="/mis-cursos/" class="btn-angeles">Seguir explorando cursos</a>
+              <div class="res-actions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <a href="/mi-cuenta/" class="btn-angeles">Ver y descargar mis E-books</a>
+                <a href="/mis-cursos/" class="btn-angeles btn-angeles--light">Explorar cursos</a>
               </div>
             )}
 
@@ -117,11 +169,11 @@ const product = order?.products;
             <span class="res-badge res-badge--warn">Pago pendiente</span>
             <h1>Estamos esperando la acreditación</h1>
             <p>
-              Si elegiste transferencia o pago en efectivo, apenas se acredite activaremos tu acceso y te enviaremos un email automático a{' '}
-              <strong>{order?.customer_email || 'tu correo'}</strong>.
+              Si elegiste transferencia o pago en efectivo, apenas se acredite activaremos tu acceso automáticamente y te enviaremos un email a{' '}
+              <strong>{displayEmail}</strong>.
             </p>
             <div class="res-actions">
-              <a href="/mis-cursos/" class="btn-angeles">Volver al catálogo</a>
+              <a href="/mi-cuenta/" class="btn-angeles">Ir a Mi Cuenta</a>
             </div>
           </>
         ) : (
@@ -155,41 +207,49 @@ const product = order?.products;
     margin: 0 auto;
     background: #ffffff;
     border: 1px solid #eadfd9;
-    padding: 44px 36px;
+    padding: 46px 38px;
     text-align: center;
   }
   .res-badge {
     display: inline-block;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1.6px;
-    text-transform: uppercase;
     padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
     margin-bottom: 18px;
   }
   .res-badge--ok {
-    background: #e6f4ea;
-    color: #1e6b3a;
+    background: #edf7f1;
+    color: #266b44;
+    border: 1px solid #bfe3cd;
   }
   .res-badge--warn {
-    background: #fef4e0;
-    color: #8a5a00;
+    background: #fdf6e9;
+    color: #8a5b13;
+    border: 1px solid #f0d7a7;
   }
   .res-badge--err {
-    background: #fbe9e9;
-    color: #9e2a2a;
+    background: #fdf0f0;
+    color: #9e2f2f;
+    border: 1px solid #eebdbd;
   }
   .res-card h1 {
     margin: 0 0 14px;
-    font-size: clamp(24px, 3vw, 30px);
-    font-weight: 500;
-    color: #262626;
+    font-size: clamp(24px, 3vw, 32px);
+    color: #54595f;
+  }
+  .res-card p {
+    margin: 0 0 14px;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: #6a625d;
   }
   .res-product {
-    font-size: 16px;
-    color: #262626;
+    font-size: 16.5px !important;
+    color: #54595f !important;
   }
   .res-actions {
-    margin-top: 28px;
+    margin-top: 26px;
   }
 </style>

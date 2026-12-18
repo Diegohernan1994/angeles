@@ -34,20 +34,37 @@ export async function fulfillPaidOrder(params: {
   const admin = createSupabaseAdminClient();
   const siteUrl = getSiteUrl(params.siteUrl);
 
-  const { data: order, error: orderErr } = await admin
+  // Claim atómico en Postgres: solo UNA petición concurrente puede pasar de != 'paid' a 'paid'
+  // Evita condiciones de carrera cuando el Webhook y el redirect al navegador ocurren en el mismo milisegundo
+  const { data: claimedOrder, error: claimErr } = await admin
     .from('orders')
-    .select('*, products (*)')
+    .update({
+      status: 'paid',
+      provider_payment_id: params.providerPaymentId,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', params.orderId)
-    .single();
+    .neq('status', 'paid')
+    .select('*, products (*)')
+    .maybeSingle();
 
-  if (orderErr || !order) {
-    throw new Error(`Orden no encontrada: ${params.orderId}`);
+  if (claimErr) {
+    throw new Error(`Error acreditando orden ${params.orderId}: ${claimErr.message}`);
   }
 
-  if (order.status === 'paid') {
-    return { alreadyPaid: true, orderId: order.id, category: order.products?.category };
+  if (!claimedOrder) {
+    const { data: existing } = await admin
+      .from('orders')
+      .select('id, status, products (category)')
+      .eq('id', params.orderId)
+      .maybeSingle();
+    if (!existing) {
+      throw new Error(`Orden no encontrada: ${params.orderId}`);
+    }
+    return { alreadyPaid: true, orderId: existing.id, category: (existing.products as any)?.category };
   }
 
+  const order = claimedOrder;
   const product = order.products;
   const cleanEmail = String(order.customer_email || '').trim().toLowerCase();
   const customerName = String(order.customer_name || '').trim();
@@ -110,7 +127,7 @@ export async function fulfillPaidOrder(params: {
       }
   }
 
-  // 2. Mark order as paid
+  // 2. Persistir userId y metadata de fulfillment en la orden ya acreditada
   const nextMetadata = {
     ...(order.metadata || {}),
     ...(params.extraMetadata || {}),
@@ -120,8 +137,6 @@ export async function fulfillPaidOrder(params: {
   await admin
     .from('orders')
     .update({
-      status: 'paid',
-      provider_payment_id: params.providerPaymentId,
       user_id: userId,
       metadata: nextMetadata,
       updated_at: new Date().toISOString(),

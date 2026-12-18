@@ -73,6 +73,13 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       finalAmountUsd = applyPercentDiscount(finalAmountUsd, check.coupon.discount_percent, 2);
     }
 
+    if (!Number.isFinite(finalAmountUsd) || finalAmountUsd <= 0) {
+      return new Response(
+        JSON.stringify({ error: 'El monto final de la orden debe ser mayor a cero.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { data: order, error: orderErr } = await admin
       .from('orders')
       .insert({

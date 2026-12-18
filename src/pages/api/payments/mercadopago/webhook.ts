@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import {
   getMercadoPagoPayment,
+  isValidUuid,
+  verifyMercadoPagoPaymentMatchesOrder,
   verifyMercadoPagoWebhookSignature,
 } from '../../../../lib/payments';
 import { fulfillPaidOrder } from '../../../../lib/fulfillment';
@@ -9,6 +11,8 @@ import { createSupabaseAdminClient } from '../../../../lib/supabase';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request, url }) => {
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+
   try {
     const body = await request.json().catch(() => ({}));
     const topic = String(
@@ -19,11 +23,8 @@ export const POST: APIRoute = async ({ request, url }) => {
       String(body?.data?.id || url.searchParams.get('data.id') || url.searchParams.get('id') || '').trim() ||
       null;
 
-    if (topic !== 'payment' || !dataId) {
-      return new Response(JSON.stringify({ ok: true, ignored: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+    if (topic !== 'payment' || !dataId || !/^[0-9]+$/.test(dataId)) {
+      return new Response(JSON.stringify({ ok: true, ignored: true }), { status: 200, headers });
     }
 
     const validSig = await verifyMercadoPagoWebhookSignature({
@@ -33,25 +34,47 @@ export const POST: APIRoute = async ({ request, url }) => {
     });
 
     if (!validSig) {
-      return new Response(JSON.stringify({ error: 'Firma de webhook inválida.' }), {
+      return new Response(JSON.stringify({ error: 'Firma HMAC de webhook inválida.' }), {
         status: 401,
-        headers: { 'Content-Type': 'application/json' },
+        headers,
       });
     }
 
-    // Always fetch authoritative payment status directly from Mercado Pago API
+    // Fuente única de verdad: consultamos el pago directamente a los servidores oficiales de Mercado Pago
     const payment = await getMercadoPagoPayment(dataId);
     const orderId = String(payment?.external_reference || '').trim();
     const status = String(payment?.status || '').toLowerCase();
 
-    if (!orderId) {
-      return new Response(JSON.stringify({ ok: true, ignored: 'sin external_reference' }), {
+    if (!isValidUuid(orderId)) {
+      return new Response(JSON.stringify({ ok: true, ignored: 'external_reference inválido' }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+      });
+    }
+
+    const admin = createSupabaseAdminClient();
+    const { data: order } = await admin
+      .from('orders')
+      .select('id, user_id, product_id, provider, currency, amount, status, provider_payment_id')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (!order) {
+      return new Response(JSON.stringify({ ok: true, ignored: 'orden no existe' }), {
+        status: 200,
+        headers,
       });
     }
 
     if (status === 'approved') {
+      const check = verifyMercadoPagoPaymentMatchesOrder(payment, order);
+      if (!check.ok) {
+        return new Response(JSON.stringify({ error: `Validación de pago falló: ${check.reason}` }), {
+          status: 400,
+          headers,
+        });
+      }
+
       await fulfillPaidOrder({
         orderId,
         providerPaymentId: String(payment.id),
@@ -59,10 +82,10 @@ export const POST: APIRoute = async ({ request, url }) => {
         extraMetadata: {
           mp_status: status,
           mp_payment_method: payment.payment_method_id,
+          mp_transaction_amount: payment.transaction_amount,
         },
       });
     } else if (status === 'rejected' || status === 'cancelled') {
-      const admin = createSupabaseAdminClient();
       await admin
         .from('orders')
         .update({
@@ -73,24 +96,38 @@ export const POST: APIRoute = async ({ request, url }) => {
         .eq('id', orderId)
         .eq('status', 'pending');
     } else if (status === 'refunded' || status === 'charged_back') {
-      const admin = createSupabaseAdminClient();
-      await admin
-        .from('orders')
-        .update({
-          status: 'refunded',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', orderId);
+      // Solo permitir reembolso/contracargo si coincide con el provider_payment_id original de la orden pagada
+      if (order.provider_payment_id && String(order.provider_payment_id) === String(payment.id)) {
+        await admin
+          .from('orders')
+          .update({
+            status: 'refunded',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', orderId);
+
+        if (order.user_id && order.product_id) {
+          const { data: course } = await admin
+            .from('courses')
+            .select('id')
+            .eq('product_id', order.product_id)
+            .maybeSingle();
+          if (course?.id) {
+            await admin
+              .from('enrollments')
+              .update({ status: 'cancelled' })
+              .eq('user_id', order.user_id)
+              .eq('course_id', course.id);
+          }
+        }
+      }
     }
 
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
   } catch (err: any) {
     return new Response(JSON.stringify({ error: err?.message || 'Error procesando webhook MP.' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers,
     });
   }
 };

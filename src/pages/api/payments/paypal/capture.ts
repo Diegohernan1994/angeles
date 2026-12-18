@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { capturePayPalOrder } from '../../../../lib/payments';
+import { capturePayPalOrder, isValidUuid } from '../../../../lib/payments';
 import { fulfillPaidOrder } from '../../../../lib/fulfillment';
 import { createSupabaseAdminClient } from '../../../../lib/supabase';
 
@@ -15,38 +15,66 @@ export const GET: APIRoute = async ({ url, redirect }) => {
 
   try {
     const capture = await capturePayPalOrder(paypalOrderId);
-    const orderId = orderIdParam || capture.customId || '';
+    // NUNCA confiar en order_id de la URL por encima del custom_id firmado dentro de PayPal
+    const authoritativeOrderId = (capture.customId || '').trim();
 
-    if (capture.status === 'COMPLETED' && orderId) {
+    if (!isValidUuid(authoritativeOrderId)) {
+      return redirect('/pago/resultado/?provider=paypal&status=failure');
+    }
+
+    const admin = createSupabaseAdminClient();
+    const { data: order } = await admin
+      .from('orders')
+      .select('id, provider, currency, amount, status, metadata')
+      .eq('id', authoritativeOrderId)
+      .maybeSingle();
+
+    if (!order || order.provider !== 'paypal') {
+      return redirect('/pago/resultado/?provider=paypal&status=failure');
+    }
+
+    // Verificar que el token PayPal coincida exactamente con el creado para esta orden
+    const expectedPayPalId = String(order.metadata?.paypal_order_id || '').trim();
+    if (expectedPayPalId && expectedPayPalId !== paypalOrderId) {
+      return redirect('/pago/resultado/?provider=paypal&status=failure');
+    }
+
+    const expectedUsd = Number(order.amount);
+    const paidUsd = Number(capture.amountValue);
+    const amountMatches =
+      capture.currencyCode === 'USD' &&
+      Number.isFinite(expectedUsd) &&
+      expectedUsd > 0 &&
+      Number.isFinite(paidUsd) &&
+      paidUsd >= expectedUsd - 0.01;
+
+    if (capture.status === 'COMPLETED' && capture.captureStatus === 'COMPLETED' && amountMatches) {
       await fulfillPaidOrder({
-        orderId,
+        orderId: order.id,
         providerPaymentId: capture.captureId,
         siteUrl: url.origin,
         extraMetadata: {
           paypal_order_id: paypalOrderId,
           paypal_status: capture.status,
+          paypal_captured_usd: paidUsd,
         },
       });
       return redirect(
-        `/pago/resultado/?provider=paypal&status=approved&order_id=${encodeURIComponent(orderId)}`
+        `/pago/resultado/?provider=paypal&status=approved&order_id=${encodeURIComponent(order.id)}`
       );
     }
 
-    if (orderId) {
-      const admin = createSupabaseAdminClient();
-      await admin
-        .from('orders')
-        .update({ status: 'failed', updated_at: new Date().toISOString() })
-        .eq('id', orderId)
-        .eq('status', 'pending');
-    }
+    await admin
+      .from('orders')
+      .update({ status: 'failed', updated_at: new Date().toISOString() })
+      .eq('id', order.id)
+      .eq('status', 'pending');
 
     return redirect(
-      `/pago/resultado/?provider=paypal&status=failure&order_id=${encodeURIComponent(orderId)}`
+      `/pago/resultado/?provider=paypal&status=failure&order_id=${encodeURIComponent(order.id)}`
     );
   } catch {
-    return redirect(
-      `/pago/resultado/?provider=paypal&status=failure${orderIdParam ? `&order_id=${encodeURIComponent(orderIdParam)}` : ''}`
-    );
+    const safeOrder = isValidUuid(orderIdParam) ? `&order_id=${encodeURIComponent(orderIdParam!)}` : '';
+    return redirect(`/pago/resultado/?provider=paypal&status=failure${safeOrder}`);
   }
 };
