@@ -45,7 +45,7 @@ const statusLabels: Record<string, string> = {
 
 <BaseLayout title="Facturación y Ventas — Ángeles Achilles">
   <section class="bill-wrap">
-    <div class="container">
+    <div class="bill-container">
       <div class="bill-head">
         <div>
           <span class="eyebrow">Administración · Cobros</span>
@@ -187,6 +187,10 @@ const statusLabels: Record<string, string> = {
 <style>
   .bill-wrap {
     padding: 44px 0 84px;
+  }
+  .bill-container {
+    width: min(1560px, 96%);
+    margin-inline: auto;
   }
   .bill-head {
     display: flex;
