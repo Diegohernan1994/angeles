@@ -20,6 +20,11 @@ const {
 } = Astro.props;
 
 const canonicalUrl = new URL(canonicalPath, Astro.site || 'https://angelesachilles.com.ar').toString();
+const publicSiteUrl = (import.meta.env.PUBLIC_SITE_URL || '').toLowerCase();
+const isDemoEnvironment =
+  (publicSiteUrl && !publicSiteUrl.includes('angelesachilles.com.ar')) ||
+  Astro.url.hostname.includes('gdtwo.com') ||
+  Astro.url.hostname.endsWith('.pages.dev');
 ---
 
 <!doctype html>
@@ -29,6 +34,7 @@ const canonicalUrl = new URL(canonicalPath, Astro.site || 'https://angelesachill
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {isDemoEnvironment && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
