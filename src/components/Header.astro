@@ -66,7 +66,7 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
       });
       navMenu.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', () => {
-          if (window.innerWidth <= 1200) {
+          if (window.innerWidth <= 1340) {
             navMenu.classList.remove('is-open');
             menuBtn.setAttribute('aria-expanded', 'false');
           }
@@ -215,6 +215,8 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     align-items: center;
     gap: 4px;
     padding: 6px 0;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .custom-menu > li > a:hover {
@@ -261,7 +263,7 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     color: #d88f8f;
   }
 
-  @media (min-width: 1201px) {
+  @media (min-width: 1341px) {
     .has-children:hover > .sub-menu,
     .has-children:focus-within > .sub-menu {
       display: block;
@@ -332,20 +334,20 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     display: none;
   }
 
-  /* Laptops medianas: nunca quebrar en 2 líneas */
-  @media (max-width: 1440px) and (min-width: 1201px) {
+  /* Laptops medianas: siempre una sola línea */
+  @media (max-width: 1540px) and (min-width: 1341px) {
     .header-container {
       gap: 10px;
-      padding: 0 12px;
+      padding: 0 14px;
     }
     .header-logo img {
       max-height: 42px;
     }
     .custom-menu {
-      gap: 13px;
+      gap: 14px;
     }
     .custom-menu > li > a {
-      font-size: 11px;
+      font-size: 11.5px;
       letter-spacing: 0.3px;
     }
     .login-btn {
@@ -354,8 +356,8 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     }
   }
 
-  /* Tablet y Mobile (<= 1200px) */
-  @media (max-width: 1200px) {
+  /* Cuando no entra en 1 sola línea (<= 1340px): menú hamburguesa */
+  @media (max-width: 1340px) {
     .site-header-custom {
       padding: 10px 0;
     }
@@ -429,6 +431,35 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
       font-size: 12px;
       color: #888888;
       white-space: normal;
+    }
+  }
+
+  /* Móviles muy chicos (320px - 420px) */
+  @media (max-width: 420px) {
+    .header-container {
+      padding: 0 10px;
+    }
+    .header-logo img {
+      max-height: 38px;
+    }
+    .header-actions {
+      gap: 6px;
+    }
+    .cur-btn {
+      font-size: 10px;
+      padding: 4px 7px;
+    }
+    .login-btn {
+      font-size: 10.5px;
+      padding: 7px 12px;
+      letter-spacing: 0.3px;
+    }
+  }
+
+  /* Pantallas 4K / Ultra-wide */
+  @media (min-width: 2200px) {
+    .header-container {
+      max-width: 1680px;
     }
   }
 </style>

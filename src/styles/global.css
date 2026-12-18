@@ -181,6 +181,60 @@ a {
   }
 }
 
+/* Protección global responsive: desde 320px (móvil chico) hasta 4K (3840px) */
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+.grid-2 > *,
+.grid-3 > *,
+.admin-stack > *,
+.chk-grid > * {
+  min-width: 0;
+}
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+iframe,
+video,
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  body {
+    font-size: 15px;
+    line-height: 25px;
+  }
+  .container {
+    width: 94%;
+  }
+  .btn-angeles,
+  .btn {
+    padding: 13px 18px;
+    font-size: 12.5px;
+    letter-spacing: 1px;
+    max-width: 100%;
+  }
+  .card {
+    padding: 18px 16px;
+  }
+}
+
+@media (min-width: 2200px) {
+  body {
+    font-size: 17px;
+    line-height: 30px;
+  }
+  .container {
+    width: min(1360px, 86%);
+  }
+}
+
 /* Botón mostrar/ocultar contraseña en todos los campos password */
 .pw-field-wrap {
   position: relative;
