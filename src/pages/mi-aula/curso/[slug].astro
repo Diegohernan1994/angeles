@@ -4,6 +4,7 @@ import PdfFlipbook from '../../../components/PdfFlipbook.astro';
 import { extractYouTubeId, getAuthenticatedProfile, isSupabaseConfigured } from '../../../lib/supabase';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 if (!isSupabaseConfigured()) {
   return Astro.redirect('/mi-aula/');
@@ -48,6 +49,10 @@ const { data: progressRows } = await auth.supabase
 
 const completedSet = new Set((progressRows || []).map((r: any) => r.lesson_id));
 const lessonList = lessons || [];
+const totalLessonsCount = lessonList.length;
+const completedLessonsCount = lessonList.filter((l: any) => completedSet.has(l.id)).length;
+const progressPercent =
+  totalLessonsCount > 0 ? Math.round((completedLessonsCount / totalLessonsCount) * 100) : 0;
 const activeLesson =
   lessonList.find((l: any) => l.id === selectedLessonId) || lessonList[0] || null;
 const youtubeId = extractYouTubeId(activeLesson?.youtube_url);
@@ -66,6 +71,17 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
         <!-- Sidebar Temario -->
         <aside class="curriculum">
           <h2>Temario del curso</h2>
+          {totalLessonsCount > 0 && (
+            <div class="course-prog" data-course-prog data-total={totalLessonsCount} data-done={completedLessonsCount}>
+              <div class="course-prog-label">
+                <span>Tu progreso</span>
+                <strong data-prog-text>{completedLessonsCount}/{totalLessonsCount} clases ({progressPercent}%)</strong>
+              </div>
+              <div class="course-prog-bar">
+                <span data-prog-fill style={`width:${progressPercent}%`}></span>
+              </div>
+            </div>
+          )}
           {(modules || []).length === 0 ? (
             <p style="font-size:14px;">Este curso todavía no tiene módulos cargados.</p>
           ) : (
@@ -163,27 +179,70 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
 </BaseLayout>
 
 <script is:inline>
-  // Toggle lesson completion
+  // Toggle lesson completion with instant UI feedback + error visibility
   const completeBtn = document.getElementById('toggle-complete-btn');
+
+  async function saveLessonProgress(lessonId, completed) {
+    const res = await fetch('/api/campus/progress/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lessonId, completed }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json.error || `Error HTTP ${res.status}`);
+    }
+    return json;
+  }
+
+  function updateProgressUI(lessonId, completed) {
+    if (completeBtn && completeBtn.dataset.lessonId === lessonId) {
+      completeBtn.dataset.completed = String(completed);
+      completeBtn.textContent = completed ? '✓ Clase completada' : 'Marcar como completada';
+      completeBtn.classList.toggle('btn-angeles--light', completed);
+    }
+    const activeLink = document.querySelector(`.lesson-link.is-active`);
+    if (activeLink) {
+      const wasDone = activeLink.classList.contains('is-done');
+      activeLink.classList.toggle('is-done', completed);
+      const checkEl = activeLink.querySelector('.check');
+      if (checkEl) checkEl.textContent = completed ? '✓' : '○';
+
+      const progWrap = document.querySelector('[data-course-prog]');
+      if (progWrap && wasDone !== completed) {
+        const total = Number(progWrap.dataset.total || 0);
+        const nextDone = Math.max(0, Math.min(total, Number(progWrap.dataset.done || 0) + (completed ? 1 : -1)));
+        progWrap.dataset.done = String(nextDone);
+        const pct = total > 0 ? Math.round((nextDone / total) * 100) : 0;
+        const textEl = progWrap.querySelector('[data-prog-text]');
+        const fillEl = progWrap.querySelector('[data-prog-fill]');
+        if (textEl) textEl.textContent = `${nextDone}/${total} clases (${pct}%)`;
+        if (fillEl) fillEl.style.width = `${pct}%`;
+      }
+    }
+  }
+
   if (completeBtn) {
     completeBtn.addEventListener('click', async () => {
       const lessonId = completeBtn.dataset.lessonId;
       const nextState = completeBtn.dataset.completed !== 'true';
+      const prevText = completeBtn.textContent;
       completeBtn.disabled = true;
+      completeBtn.textContent = 'Guardando...';
       try {
-        const res = await fetch('/api/campus/progress/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lessonId, completed: nextState }),
-        });
-        if (res.ok) window.location.reload();
+        await saveLessonProgress(lessonId, nextState);
+        updateProgressUI(lessonId, nextState);
+      } catch (err) {
+        completeBtn.textContent = prevText;
+        alert(err.message || 'No se pudo guardar el progreso.');
       } finally {
         completeBtn.disabled = false;
       }
     });
   }
 
-  // Lite-YouTube click-to-play facade (fast mobile load + prevents DevTools DPR shrink)
+  // Lite-YouTube click-to-play facade (fast mobile load + auto-marks lesson completed on play)
   document.querySelectorAll('[data-yt-facade]').forEach((box) => {
     const cover = box.querySelector('.yt-play-cover');
     if (!cover) return;
@@ -205,6 +264,16 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
       iframe.style.display = 'block';
       box.innerHTML = '';
       box.appendChild(iframe);
+
+      // Auto-mark video lesson as completed if not yet completed
+      if (completeBtn && completeBtn.dataset.completed !== 'true') {
+        const lid = completeBtn.dataset.lessonId;
+        if (lid) {
+          saveLessonProgress(lid, true)
+            .then(() => updateProgressUI(lid, true))
+            .catch(() => {});
+        }
+      }
     });
   });
 </script>
@@ -244,10 +313,33 @@ const isCompleted = activeLesson ? completedSet.has(activeLesson.id) : false;
     min-width: 0;
   }
   .curriculum h2 {
-    margin: 0 0 16px;
+    margin: 0 0 14px;
     font-size: 16px;
     text-transform: uppercase;
     color: #d78e8e;
+  }
+  .course-prog {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f0e6e0;
+  }
+  .course-prog-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 6px;
+    color: #5c5550;
+  }
+  .course-prog-bar {
+    height: 8px;
+    background: #f1e8e7;
+    overflow: hidden;
+  }
+  .course-prog-bar span {
+    display: block;
+    height: 100%;
+    background: #d78e8e;
+    transition: width 0.3s ease;
   }
   .mod-group {
     margin-bottom: 18px;

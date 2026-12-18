@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAuthenticatedProfile, isSupabaseConfigured } from '../lib/supabase';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 const configured = isSupabaseConfigured();
 const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
