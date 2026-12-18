@@ -1,0 +1,322 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAuthenticatedProfile, isSupabaseConfigured } from '../../lib/supabase';
+import { formatARS, formatUSD } from '../../data/catalog';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+if (configured && (!auth || auth.profile.role !== 'admin')) {
+  return Astro.redirect('/mi-aula/?next=/admin/facturacion/');
+}
+
+let orders: any[] = [];
+if (auth && auth.profile.role === 'admin') {
+  const { data } = await auth.supabase
+    .from('orders')
+    .select('id, created_at, customer_name, customer_email, provider, provider_payment_id, currency, amount, status, metadata, products(title, category)')
+    .order('created_at', { ascending: false })
+    .limit(500);
+  orders = data || [];
+}
+
+const paidOrders = orders.filter((o) => o.status === 'paid');
+const totalARS = paidOrders
+  .filter((o) => o.currency === 'ARS')
+  .reduce((acc, o) => acc + Number(o.amount || 0), 0);
+const totalUSD = paidOrders
+  .filter((o) => o.currency === 'USD')
+  .reduce((acc, o) => acc + Number(o.amount || 0), 0);
+
+const months = Array.from(
+  new Set(orders.map((o) => new Date(o.created_at).toISOString().slice(0, 7)))
+).sort((a, b) => b.localeCompare(a));
+
+const statusLabels: Record<string, string> = {
+  paid: 'Pagado',
+  pending: 'Pendiente',
+  failed: 'Cancelado / Fallido',
+  refunded: 'Reembolsado',
+};
+---
+
+<BaseLayout title="Facturación y Ventas — Ángeles Achilles">
+  <section class="bill-wrap">
+    <div class="container">
+      <div class="bill-head">
+        <div>
+          <span class="eyebrow">Administración · Cobros</span>
+          <h1>Facturación y Ventas</h1>
+          <p>Resumen de cobros en ARS y USD (Mercado Pago, PayPal y ventas migradas de WooCommerce) listo para exportar al contador.</p>
+        </div>
+        <div class="bill-actions">
+          <a href="/admin/" class="btn-angeles btn-angeles--light">← Panel Admin</a>
+          <a href="/admin/contactos/" class="btn-angeles btn-angeles--light">CRM Contactos</a>
+          <a href="/api/admin/orders/?format=csv" class="btn-angeles">Exportar CSV</a>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="bill-kpis">
+        <div class="kpi-card">
+          <span>Total cobrado ARS</span>
+          <strong>{formatARS(totalARS)}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Total cobrado USD</span>
+          <strong>{formatUSD(totalUSD)}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Ventas acreditadas</span>
+          <strong>{paidOrders.length}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Total registros</span>
+          <strong>{orders.length}</strong>
+        </div>
+      </div>
+
+      <!-- TABLA DE VENTAS -->
+      <div class="bill-card">
+        <div class="bill-filters">
+          <input type="search" id="bill-search" placeholder="Buscar por cliente, email, producto o referencia..." />
+          <select id="bill-month">
+            <option value="all">Todos los meses</option>
+            {months.map((m) => <option value={m}>{m}</option>)}
+          </select>
+          <select id="bill-status">
+            <option value="all">Todos los estados</option>
+            <option value="paid">Pagado</option>
+            <option value="pending">Pendiente</option>
+            <option value="failed">Cancelado / Fallido</option>
+            <option value="refunded">Reembolsado</option>
+          </select>
+          <select id="bill-provider">
+            <option value="all">Todas las pasarelas</option>
+            <option value="mercadopago">Mercado Pago</option>
+            <option value="paypal">PayPal</option>
+            <option value="manual">Transferencia / Manual</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table id="bill-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Ref.</th>
+                <th>Cliente</th>
+                <th>Producto</th>
+                <th>Pasarela</th>
+                <th>Monto</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o: any) => {
+                const ym = new Date(o.created_at).toISOString().slice(0, 7);
+                const ref = o.provider_payment_id || o.id.slice(0, 8);
+                const amtText =
+                  o.currency === 'USD'
+                    ? formatUSD(Number(o.amount || 0))
+                    : formatARS(Number(o.amount || 0));
+                return (
+                  <tr
+                    data-month={ym}
+                    data-status={o.status}
+                    data-provider={o.provider}
+                    data-search={`${o.customer_name} ${o.customer_email} ${o.products?.title || ''} ${ref}`.toLowerCase()}
+                  >
+                    <td>{new Date(o.created_at).toLocaleDateString('es-AR')}</td>
+                    <td><code>{ref}</code></td>
+                    <td>
+                      <strong>{o.customer_name || 'Sin nombre'}</strong>
+                      <div class="td-email">{o.customer_email}</div>
+                    </td>
+                    <td>{o.products?.title || '—'}</td>
+                    <td>
+                      <span class="prov-pill">{o.provider}</span>
+                    </td>
+                    <td><strong>{amtText}</strong></td>
+                    <td>
+                      <span class={`st-badge st-badge--${o.status}`}>
+                        {statusLabels[o.status] || o.status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  const sEl = document.getElementById('bill-search');
+  const mEl = document.getElementById('bill-month');
+  const stEl = document.getElementById('bill-status');
+  const pEl = document.getElementById('bill-provider');
+
+  function filterOrders() {
+    const q = (sEl?.value || '').trim().toLowerCase();
+    const m = mEl?.value || 'all';
+    const st = stEl?.value || 'all';
+    const p = pEl?.value || 'all';
+
+    document.querySelectorAll('#bill-table tbody tr').forEach((tr) => {
+      const okQ = !q || (tr.dataset.search || '').includes(q);
+      const okM = m === 'all' || tr.dataset.month === m;
+      const okSt = st === 'all' || tr.dataset.status === st;
+      const okP = p === 'all' || tr.dataset.provider === p;
+      tr.style.display = okQ && okM && okSt && okP ? '' : 'none';
+    });
+  }
+
+  [sEl, mEl, stEl, pEl].forEach((el) => {
+    el?.addEventListener('input', filterOrders);
+    el?.addEventListener('change', filterOrders);
+  });
+</script>
+
+<style>
+  .bill-wrap {
+    padding: 44px 0 84px;
+  }
+  .bill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 26px;
+  }
+  .bill-head h1 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #d78e8e;
+  }
+  .bill-head p {
+    margin: 0;
+    font-size: 14.5px;
+  }
+  .bill-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bill-actions .btn-angeles {
+    padding: 13px 18px;
+    font-size: 12px;
+  }
+  .bill-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  .kpi-card {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 18px 20px;
+  }
+  .kpi-card span {
+    display: block;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #8a7f78;
+    margin-bottom: 6px;
+  }
+  .kpi-card strong {
+    font-size: 24px;
+    font-weight: 500;
+    color: #262626;
+  }
+  .bill-card {
+    background: #ffffff;
+    border: 1px solid #eadede;
+    padding: 24px;
+  }
+  .bill-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .bill-filters input,
+  .bill-filters select {
+    padding: 9px 12px;
+    border: 1px solid #d9cec6;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+  }
+  .bill-filters input {
+    flex: 1;
+    min-width: 240px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th,
+  td {
+    padding: 10px;
+    border-bottom: 1px solid #eee5df;
+    text-align: left;
+  }
+  th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #8a7f78;
+  }
+  .td-email {
+    font-size: 12.5px;
+    color: #6a6a6a;
+  }
+  .prov-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    background: #f4f1eb;
+    color: #5c5550;
+  }
+  .st-badge {
+    display: inline-block;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .st-badge--paid {
+    background: #e6f4ea;
+    color: #1e6b3a;
+  }
+  .st-badge--pending {
+    background: #fef4e0;
+    color: #8a5a00;
+  }
+  .st-badge--failed,
+  .st-badge--refunded {
+    background: #fbe9e9;
+    color: #9e2a2a;
+  }
+
+  @media (max-width: 960px) {
+    .bill-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
