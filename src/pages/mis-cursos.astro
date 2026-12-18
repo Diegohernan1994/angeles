@@ -87,7 +87,11 @@ const ebooks = PRODUCTS.filter((p) => p.category === 'ebook');
               <p>{p.shortDescription}</p>
               <div class="prod-footer">
                 <div>
-                  {p.regularPriceARS && <s class="old-price">{formatARS(p.regularPriceARS)}</s>}
+                  {p.regularPriceARS && (
+                    <s class="old-price" data-ars={formatARS(p.regularPriceARS)} data-usd="US$ 32">
+                      {formatARS(p.regularPriceARS)}
+                    </s>
+                  )}
                   <strong class="price" data-ars={formatARS(p.priceARS)} data-usd={formatUSD(p.priceUSD)}>
                     {formatARS(p.priceARS)}
                   </strong>
@@ -107,7 +111,7 @@ const ebooks = PRODUCTS.filter((p) => p.category === 'ebook');
 
 <script is:inline>
   const buttons = document.querySelectorAll('.curr-btn');
-  const prices = document.querySelectorAll('.price');
+  const prices = document.querySelectorAll('.price, .old-price');
   const checkoutLinks = document.querySelectorAll('[data-checkout-base]');
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {

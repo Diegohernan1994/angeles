@@ -19,12 +19,33 @@ const {
   hideChrome = false,
 } = Astro.props;
 
-const canonicalUrl = new URL(canonicalPath, Astro.site || 'https://angelesachilles.com.ar').toString();
+const siteOrigin = (Astro.site || 'https://angelesachilles.com.ar').toString().replace(/\/+$/, '');
+const canonicalUrl = new URL(canonicalPath, siteOrigin).toString();
+const ogImageUrl = `${siteOrigin}/uploads/og-angeles.jpg`;
 const publicSiteUrl = (import.meta.env.PUBLIC_SITE_URL || '').toLowerCase();
 const isDemoEnvironment =
   (publicSiteUrl && !publicSiteUrl.includes('angelesachilles.com.ar')) ||
   Astro.url.hostname.includes('gdtwo.com') ||
   Astro.url.hostname.endsWith('.pages.dev');
+
+if (isDemoEnvironment) {
+  try {
+    Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  } catch {
+    // Prerendered static pages ignore response header mutations
+  }
+}
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE_CONFIG.name,
+  url: siteOrigin,
+  logo: `${siteOrigin}${SITE_CONFIG.logoUrl}`,
+  email: SITE_CONFIG.email,
+  sameAs: [SITE_CONFIG.instagramUrl],
+  description: SITE_CONFIG.tagline,
+};
 ---
 
 <!doctype html>
@@ -40,6 +61,14 @@ const isDemoEnvironment =
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

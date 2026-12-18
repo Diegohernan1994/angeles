@@ -300,6 +300,9 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     }
     .header-nav.is-open {
       display: block;
+      max-height: calc(100vh - 120px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .menu-toggle {
       display: flex;
