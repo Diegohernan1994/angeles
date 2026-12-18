@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/navigation';
+---
+
+<BaseLayout
+  title="Términos y Condiciones — Ángeles Achilles"
+  description="Términos y condiciones de compra y uso del campus de cursos, e-books y asesorías de Ángeles Achilles."
+>
+  <section class="legal-wrap">
+    <div class="legal-container">
+      <span class="eyebrow">Información Legal</span>
+      <h1>Términos y Condiciones</h1>
+      <p class="legal-updated">Última actualización: Diciembre 2026</p>
+
+      <h2>1. Registro y cuenta de usuario</h2>
+      <p>
+        Para adquirir cualquier curso, e-book o asesoría es necesario contar con una cuenta registrada (correo electrónico, contraseña y país). Tu cuenta es personal e intransferible y te permite acceder de forma permanente a tus materiales desde <strong>Mi Aula</strong> y <strong>Mi Cuenta</strong>.
+      </p>
+
+      <h2>2. Monedas y medios de pago</h2>
+      <p>
+        Los precios se muestran en <strong>Pesos Argentinos (ARS)</strong> para Argentina (procesados por Mercado Pago) y en <strong>Dólares Estadounidenses (USD)</strong> para el resto de América y Europa (procesados por PayPal). Podés alternar la moneda visible desde el selector superior antes de abonar.
+      </p>
+
+      <h2>3. Entrega de productos digitales y asesorías</h2>
+      <ul>
+        <li><strong>Cursos online:</strong> el acceso se habilita automáticamente en <strong>Mi Aula</strong> apenas se acredita el pago.</li>
+        <li><strong>E-books digitales:</strong> recibís los enlaces de descarga directa por correo electrónico y además quedan disponibles en <strong>Mi Cuenta</strong> para descargar en PDF o leer en Flipbook 3D.</li>
+        <li><strong>Asesorías 1:1:</strong> una vez confirmado el pago, se coordina fecha y horario directamente por WhatsApp.</li>
+      </ul>
+
+      <h2>4. Propiedad intelectual</h2>
+      <p>
+        Todos los videos, materiales PDF, e-books, textos y diseños pertenecen a <strong>Ángeles Achilles</strong>. Está prohibida su reproducción, reventa o distribución a terceros sin autorización escrita.
+      </p>
+
+      <h2>5. Derecho de desistimiento y soporte</h2>
+      <p>
+        Para dudas sobre contenidos, cursos o asesorías podés escribirnos por WhatsApp o a <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>. Para inconvenientes técnicos con el sitio o tus accesos, disponés de la sección de soporte técnico dentro de <a href="/mi-cuenta/#soporte">Mi Cuenta</a>. En el caso de contenidos digitales de entrega inmediata (e-books descargables y cursos con acceso instantáneo), aplican las normativas vigentes de cada jurisdicción (Argentina, UE y América).
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .legal-wrap { padding: 56px 20px 88px; background: var(--color-cream); }
+  .legal-container { max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #ece5dc; padding: 40px 36px; }
+  .eyebrow { display: block; font-family: var(--font-heading); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-rose); margin-bottom: 8px; }
+  h1 { font-family: var(--font-heading); font-size: 28px; font-weight: 400; color: var(--color-rose); text-transform: uppercase; margin: 0 0 6px; }
+  .legal-updated { font-size: 13px; color: var(--color-text-light); margin: 0 0 28px; }
+  h2 { font-family: var(--font-heading); font-size: 16px; font-weight: 600; color: var(--color-text); margin: 26px 0 10px; }
+  p, li { font-size: 15px; line-height: 1.7; color: var(--color-text-light); }
+  ul { padding-left: 20px; margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--color-rose); text-decoration: underline; }
+</style>

@@ -34,6 +34,10 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     </nav>
 
     <div class="header-actions">
+      <div class="currency-switch" id="header-currency-switch" role="group" aria-label="Moneda">
+        <button type="button" class="cur-btn is-active" data-set-currency="ARS" title="Pesos Argentinos (ARS)">ARS</button>
+        <button type="button" class="cur-btn" data-set-currency="USD" title="Dólares (USD)">USD</button>
+      </div>
       <a href="/mi-aula/" class="login-btn" id="header-auth-btn">Iniciar sesión</a>
       <button
         type="button"
@@ -89,6 +93,63 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
           authBtn.setAttribute('href', '/mi-aula/');
           authBtn.classList.add('is-aula');
         }
+      })
+      .catch(() => {});
+  })();
+
+  // Detección automática de país (Cloudflare) + selector global de moneda ARS / USD
+  (function () {
+    const btns = document.querySelectorAll('[data-set-currency]');
+    function applyCurrency(cur, saveManual) {
+      const clean = cur === 'USD' ? 'USD' : 'ARS';
+      document.documentElement.dataset.currency = clean;
+      btns.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-set-currency') === clean));
+      document.cookie = 'aa_currency=' + clean + '; path=/; max-age=2592000; SameSite=Lax';
+      if (saveManual) {
+        try { localStorage.setItem('aa_currency', clean); } catch {}
+      }
+      window.dispatchEvent(new CustomEvent('aa:currency-change', { detail: { currency: clean } }));
+    }
+
+    let savedManual = null;
+    try { savedManual = localStorage.getItem('aa_currency'); } catch {}
+    if (savedManual === 'ARS' || savedManual === 'USD') {
+      applyCurrency(savedManual, false);
+    }
+
+    btns.forEach((b) => {
+      b.addEventListener('click', () => {
+        applyCurrency(b.getAttribute('data-set-currency') || 'ARS', true);
+      });
+    });
+
+    function handleGeo(geo) {
+      window.__AA_GEO = geo;
+      if (savedManual !== 'ARS' && savedManual !== 'USD') {
+        applyCurrency(geo.defaultCurrency || 'ARS', false);
+      }
+      document.querySelectorAll('select[data-geo-country]').forEach((sel) => {
+        if (sel.dataset.userTouched) return;
+        const opt = Array.from(sel.options).find((o) => o.value === geo.countryName);
+        if (opt) sel.value = geo.countryName;
+      });
+      window.dispatchEvent(new CustomEvent('aa:geo-ready', { detail: geo }));
+    }
+
+    try {
+      const cached = sessionStorage.getItem('aa_geo_cache');
+      if (cached) {
+        handleGeo(JSON.parse(cached));
+        return;
+      }
+    } catch {}
+
+    fetch('/api/geo/', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((geo) => {
+        if (!geo) return;
+        try { sessionStorage.setItem('aa_geo_cache', JSON.stringify(geo)); } catch {}
+        handleGeo(geo);
       })
       .catch(() => {});
   })();
@@ -210,7 +271,35 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
   .header-actions {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 10px;
+  }
+
+  .currency-switch {
+    display: inline-flex;
+    align-items: center;
+    background: #f3ede6;
+    border: 1px solid #e5dad0;
+    border-radius: 999px;
+    padding: 2px;
+  }
+
+  .cur-btn {
+    border: none;
+    background: transparent;
+    color: #7c746e;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .cur-btn.is-active {
+    background: #d88f8f;
+    color: #ffffff;
   }
 
   .login-btn {

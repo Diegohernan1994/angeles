@@ -1,9 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAuthenticatedProfile, isSupabaseConfigured } from '../lib/supabase';
+import { COUNTRIES, resolveGeoFromCountryCode } from '../data/countries';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+const detectedGeo = resolveGeoFromCountryCode(Astro.request.headers.get('cf-ipcountry'));
 
 const configured = isSupabaseConfigured();
 const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
@@ -105,26 +108,16 @@ if (auth) {
             </label>
             <label>
               País
-              <select name="country" required>
-                <option value="Argentina" selected>Argentina</option>
-                <option value="Uruguay">Uruguay</option>
-                <option value="Chile">Chile</option>
-                <option value="Paraguay">Paraguay</option>
-                <option value="Bolivia">Bolivia</option>
-                <option value="Perú">Perú</option>
-                <option value="Colombia">Colombia</option>
-                <option value="México">México</option>
-                <option value="España">España</option>
-                <option value="Estados Unidos">Estados Unidos</option>
-                <option value="Ecuador">Ecuador</option>
-                <option value="Venezuela">Venezuela</option>
-                <option value="Costa Rica">Costa Rica</option>
-                <option value="Panamá">Panamá</option>
-                <option value="Brasil">Brasil</option>
-                <option value="Otro país">Otro país</option>
+              <select name="country" data-geo-country required>
+                {COUNTRIES.map((c) => (
+                  <option value={c.name} selected={c.name === detectedGeo.countryName}>{c.name}</option>
+                ))}
               </select>
             </label>
             <button type="submit" class="btn-angeles" style="width:100%;">Crear mi cuenta</button>
+            <p class="auth-legal">
+              Al crear tu cuenta aceptás los <a href="/terminos/">Términos</a> y la <a href="/privacidad/">Política de Privacidad</a>.
+            </p>
             <p class="auth-msg" aria-live="polite"></p>
           </form>
 

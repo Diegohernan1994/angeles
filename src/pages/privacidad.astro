@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/navigation';
+---
+
+<BaseLayout
+  title="Política de Privacidad y Cookies — Ángeles Achilles"
+  description="Política de privacidad, protección de datos personales y uso de cookies de Ángeles Achilles (Ley 25.326 Argentina, RGPD Unión Europea y América)."
+>
+  <section class="legal-wrap">
+    <div class="legal-container">
+      <span class="eyebrow">Información Legal</span>
+      <h1>Política de Privacidad y Cookies</h1>
+      <p class="legal-updated">Última actualización: Diciembre 2026</p>
+
+      <h2>1. Responsable del tratamiento</h2>
+      <p>
+        El presente sitio web es operado por <strong>Ángeles Achilles — Espacios Feng Shui</strong>.
+        Para cualquier consulta relacionada con tus datos personales podés escribirnos a
+        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>.
+      </p>
+
+      <h2>2. Datos que recopilamos y finalidad</h2>
+      <ul>
+        <li><strong>Cuenta y campus de alumnos:</strong> correo electrónico, contraseña (cifrada), país y nombre (opcional) para gestionar tu acceso a cursos, e-books y asesorías.</li>
+        <li><strong>Compras y facturación:</strong> historial de órdenes y moneda de pago. Los datos de tarjeta son procesados exclusivamente por <strong>Mercado Pago</strong> o <strong>PayPal</strong>; nunca almacenamos números de tarjeta en nuestros servidores.</li>
+        <li><strong>Comunicaciones y novedades:</strong> si te suscribís voluntariamente a recursos gratuitos o listas de correo, enviamos contenido a través de <strong>Mailrelay</strong> y correos transaccionales vía <strong>Resend</strong>. Podés darte de baja en cualquier momento.</li>
+        <li><strong>Soporte técnico:</strong> descripción del inconveniente y capturas opcionales enviadas desde Mi Cuenta.</li>
+      </ul>
+
+      <h2>3. Base legal y cumplimiento internacional (Argentina, América y Europa)</h2>
+      <ul>
+        <li><strong>Argentina (Ley 25.326 de Protección de Datos Personales):</strong> el titular de los datos tiene la facultad de ejercer el derecho de acceso, rectificación y supresión de forma gratuita.</li>
+        <li><strong>Unión Europea / EEE / Reino Unido (RGPD - Reglamento UE 2016/679):</strong> tratamos tus datos bajo ejecución contractual (compras y acceso al aula) y consentimiento explícito para cookies de analítica y marketing. Podés ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>.</li>
+        <li><strong>Resto de América (incluyendo CCPA / LGPD):</strong> no vendemos datos personales a terceros y respetamos tu derecho a solicitar eliminación o conocer qué datos almacenamos.</li>
+      </ul>
+
+      <h2>4. Uso de cookies y geolocalización aproximada</h2>
+      <p>
+        Utilizamos cookies técnicas estrictamente necesarias para mantener tu sesión activa y recordar la moneda elegida (ARS o USD). Detectamos tu país aproximado a nivel de red (Cloudflare) únicamente para mostrarte la moneda correspondiente por defecto y cumplir con las reglas de consentimiento de tu región.
+      </p>
+      <p>
+        Las cookies de analítica y marketing (Google Analytics 4 y Meta Pixel) solo se activan según tu preferencia de consentimiento. En visitantes de Europa/EEE permanecen desactivadas hasta que elijas <strong>"Aceptar todas"</strong>. Podés modificar tu elección en cualquier momento desde el enlace <em>Preferencias de cookies</em> en el pie de página.
+      </p>
+
+      <h2>5. Proveedores tecnológicos (Encargados de tratamiento)</h2>
+      <p>
+        Operamos con proveedores que cumplen estándares internacionales de seguridad: <strong>Cloudflare</strong> (alojamiento y red CDN), <strong>Supabase</strong> (base de datos y autenticación), <strong>Mercado Pago</strong> y <strong>PayPal</strong> (procesamiento de pagos), <strong>Resend</strong> (correos transaccionales) y <strong>Mailrelay</strong> (boletines).
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .legal-wrap { padding: 56px 20px 88px; background: var(--color-cream); }
+  .legal-container { max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #ece5dc; padding: 40px 36px; }
+  .eyebrow { display: block; font-family: var(--font-heading); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-rose); margin-bottom: 8px; }
+  h1 { font-family: var(--font-heading); font-size: 28px; font-weight: 400; color: var(--color-rose); text-transform: uppercase; margin: 0 0 6px; }
+  .legal-updated { font-size: 13px; color: var(--color-text-light); margin: 0 0 28px; }
+  h2 { font-family: var(--font-heading); font-size: 16px; font-weight: 600; color: var(--color-text); margin: 26px 0 10px; }
+  p, li { font-size: 15px; line-height: 1.7; color: var(--color-text-light); }
+  ul { padding-left: 20px; margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--color-rose); text-decoration: underline; }
+</style>

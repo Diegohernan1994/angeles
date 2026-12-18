@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { PRODUCTS, formatARS, formatUSD } from '../../data/catalog';
+import { COUNTRIES, resolveGeoFromCountryCode } from '../../data/countries';
 import {
   createSupabaseServerClient,
   getAuthenticatedProfile,
@@ -12,7 +13,9 @@ export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 const { slug } = Astro.params;
-const initialCurrency = Astro.url.searchParams.get('currency')?.toUpperCase() === 'USD' ? 'USD' : 'ARS';
+const detectedGeo = resolveGeoFromCountryCode(Astro.request.headers.get('cf-ipcountry'));
+const cookieCurrency = Astro.cookies.get('aa_currency')?.value?.toUpperCase();
+const queryCurrency = Astro.url.searchParams.get('currency')?.toUpperCase();
 
 let product: {
   slug: string;
@@ -62,12 +65,12 @@ const auth = isSupabaseConfigured()
   ? await getAuthenticatedProfile(Astro.request, Astro.cookies)
   : null;
 
-const userCountry = String((auth?.profile as any)?.country || 'Argentina');
-const recommendedCurrency =
-  Astro.url.searchParams.get('currency')?.toUpperCase() === 'USD'
-    ? 'USD'
-    : Astro.url.searchParams.get('currency')?.toUpperCase() === 'ARS'
-      ? 'ARS'
+const userCountry = String((auth?.profile as any)?.country || detectedGeo.countryName || 'Argentina');
+const recommendedCurrency: 'ARS' | 'USD' =
+  queryCurrency === 'USD' || queryCurrency === 'ARS'
+    ? (queryCurrency as 'ARS' | 'USD')
+    : cookieCurrency === 'USD' || cookieCurrency === 'ARS'
+      ? (cookieCurrency as 'ARS' | 'USD')
       : userCountry.toLowerCase() === 'argentina'
         ? 'ARS'
         : 'USD';
@@ -142,26 +145,16 @@ const categoryLabel =
               </label>
               <label>
                 País
-                <select name="country" required>
-                  <option value="Argentina" selected>Argentina</option>
-                  <option value="Uruguay">Uruguay</option>
-                  <option value="Chile">Chile</option>
-                  <option value="Paraguay">Paraguay</option>
-                  <option value="Bolivia">Bolivia</option>
-                  <option value="Perú">Perú</option>
-                  <option value="Colombia">Colombia</option>
-                  <option value="México">México</option>
-                  <option value="España">España</option>
-                  <option value="Estados Unidos">Estados Unidos</option>
-                  <option value="Ecuador">Ecuador</option>
-                  <option value="Venezuela">Venezuela</option>
-                  <option value="Costa Rica">Costa Rica</option>
-                  <option value="Panamá">Panamá</option>
-                  <option value="Brasil">Brasil</option>
-                  <option value="Otro país">Otro país</option>
+                <select name="country" data-geo-country required>
+                  {COUNTRIES.map((c) => (
+                    <option value={c.name} selected={c.name === detectedGeo.countryName}>{c.name}</option>
+                  ))}
                 </select>
               </label>
               <button type="submit" class="btn-angeles" style="width:100%;">Crear cuenta y continuar al pago</button>
+              <p class="chk-legal-note">
+                Al crear tu cuenta aceptás los <a href="/terminos/">Términos</a> y la <a href="/privacidad/">Política de Privacidad</a>.
+              </p>
               <p class="chk-msg" id="chk-reg-msg" aria-live="polite"></p>
             </form>
 
@@ -227,8 +220,14 @@ const categoryLabel =
                 <p id="coupon-msg" class="chk-coupon-msg" aria-live="polite"></p>
               </div>
 
-              <div class="chk-methods">
-                <span class="chk-methods-label">Elegí tu medio de pago:</span>
+              <div class="chk-methods" id="chk-methods-box" data-active-currency={recommendedCurrency}>
+                <div class="chk-cur-header">
+                  <span class="chk-methods-label">Moneda y medio de pago:</span>
+                  <div class="chk-cur-toggle" role="group" aria-label="Cambiar moneda">
+                    <button type="button" class={`chk-cur-opt ${recommendedCurrency === 'ARS' ? 'is-active' : ''}`} data-chk-currency="ARS">ARS $</button>
+                    <button type="button" class={`chk-cur-opt ${recommendedCurrency === 'USD' ? 'is-active' : ''}`} data-chk-currency="USD">USD US$</button>
+                  </div>
+                </div>
 
                 <button
                   type="button"
@@ -237,7 +236,7 @@ const categoryLabel =
                   disabled={!mpReady}
                 >
                   <span id="mp-btn-label">🇦🇷 Pagar {formatARS(Number(product.price_ars))} con Mercado Pago</span>
-                  <small>Tarjetas de crédito/débito, dinero en cuenta o transferencia</small>
+                  <small>Argentina · Tarjetas de crédito/débito, dinero en cuenta o transferencia</small>
                 </button>
 
                 <button
@@ -247,7 +246,7 @@ const categoryLabel =
                   disabled={!ppReady}
                 >
                   <span id="pp-btn-label">🌎 Pagar {formatUSD(Number(product.price_usd))} con PayPal</span>
-                  <small>Exterior · Tarjeta internacional o saldo PayPal</small>
+                  <small>América y Europa · Tarjeta internacional o saldo PayPal</small>
                 </button>
               </div>
 
@@ -346,6 +345,28 @@ const categoryLabel =
     const mpLabel = document.getElementById('mp-btn-label');
     const ppLabel = document.getElementById('pp-btn-label');
     let activeCouponCode = '';
+
+    // Sincronizar selector de moneda del checkout con el global
+    const methodsBox = document.getElementById('chk-methods-box');
+    const chkCurBtns = document.querySelectorAll('[data-chk-currency]');
+    function syncCheckoutCurrency(cur) {
+      const clean = cur === 'USD' ? 'USD' : 'ARS';
+      if (methodsBox) methodsBox.setAttribute('data-active-currency', clean);
+      chkCurBtns.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-chk-currency') === clean));
+      document.querySelector('.pay-btn--mp')?.classList.toggle('is-recommended', clean === 'ARS');
+      document.querySelector('.pay-btn--pp')?.classList.toggle('is-recommended', clean === 'USD');
+    }
+    chkCurBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        const cur = b.getAttribute('data-chk-currency') || 'ARS';
+        syncCheckoutCurrency(cur);
+        const headerBtn = document.querySelector(`[data-set-currency="${cur}"]`);
+        if (headerBtn) headerBtn.click();
+      });
+    });
+    window.addEventListener('aa:currency-change', (e) => {
+      if (e.detail?.currency) syncCheckoutCurrency(e.detail.currency);
+    });
 
   function formatArsClient(n) {
     return new Intl.NumberFormat('es-AR', {
@@ -512,6 +533,56 @@ const categoryLabel =
     font-size: 13px;
     color: #5c5550;
     margin-bottom: 16px;
+  }
+  .chk-legal-note {
+    margin: 0;
+    font-size: 12px;
+    color: #8a827c;
+    text-align: center;
+  }
+  .chk-legal-note a {
+    color: #ce8b89;
+    text-decoration: underline;
+  }
+  .chk-cur-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .chk-cur-toggle {
+    display: inline-flex;
+    background: #f3ede6;
+    border: 1px solid #e5dad0;
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .chk-cur-opt {
+    border: none;
+    background: transparent;
+    color: #7c746e;
+    font-family: var(--font-heading, 'Montserrat', sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chk-cur-opt.is-active {
+    background: #d78e8e;
+    color: #ffffff;
+  }
+  #chk-methods-box[data-active-currency="USD"] {
+    display: flex;
+    flex-direction: column;
+  }
+  #chk-methods-box[data-active-currency="USD"] .pay-btn--pp {
+    order: 1;
+  }
+  #chk-methods-box[data-active-currency="USD"] .pay-btn--mp {
+    order: 2;
   }
   .chk-wrap {
     padding: 56px 0 84px;

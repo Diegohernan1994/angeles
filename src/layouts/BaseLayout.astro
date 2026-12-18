@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SakuraAssistant from '../components/SakuraAssistant.astro';
 import AdminAssistant from '../components/AdminAssistant.astro';
+import CookieBanner from '../components/CookieBanner.astro';
 import { SITE_CONFIG } from '../data/navigation';
 import '../styles/global.css';
 
@@ -87,6 +88,7 @@ const jsonLd = {
     </main>
     {!hideChrome && <Footer />}
     {!hideChrome && !isAdminRoute && <SakuraAssistant />}
+    {!hideChrome && !isAdminRoute && <CookieBanner />}
     {!hideChrome && isAdminRoute && <AdminAssistant />}
     <script is:inline>
       (function () {

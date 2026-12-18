@@ -8,83 +8,109 @@ const primaryGoogleId = googleTagId || ga4Id;
 const isAdminPath = Astro.url.pathname.startsWith('/admin');
 ---
 
-<!-- Google Tag (GT-P8VLZBTH de WordPress Site Kit + GA4 G-7NRX9CHHF8) -->
-{primaryGoogleId && !isAdminPath && (
-  <>
-    <script async src={`https://www.googletagmanager.com/gtag/js?id=${primaryGoogleId}`}></script>
-    <script is:inline define:vars={{ ga4Id, googleTagId }}>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      window.gtag = gtag;
-      gtag('js', new Date());
-      if (googleTagId) gtag('config', googleTagId);
-      if (ga4Id && ga4Id !== googleTagId) gtag('config', ga4Id);
-    </script>
-  </>
-)}
-
-<!-- Meta Pixel (1024778239316408 — mismo que WordPress) -->
-{pixelId && !isAdminPath && (
-  <>
-    <script is:inline define:vars={{ pixelId }}>
-      !(function (f, b, e, v, n, t, s) {
-        if (f.fbq) return;
-        n = f.fbq = function () {
-          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-        };
-        if (!f._fbq) f._fbq = n;
-        n.push = n;
-        n.loaded = !0;
-        n.version = '2.0';
-        n.queue = [];
-        t = b.createElement(e);
-        t.async = !0;
-        t.src = v;
-        s = b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t, s);
-      })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', pixelId);
-      fbq('track', 'PageView');
-    </script>
-    <noscript>
-      <img
-        height="1"
-        width="1"
-        style="display:none"
-        src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
-        alt=""
-      />
-    </noscript>
-  </>
-)}
-
-<!-- Analítica propia (liviana, sin cookies invasivas, ignora /admin) -->
 {!isAdminPath && (
-  <script is:inline>
+  <script is:inline define:vars={{ ga4Id, googleTagId, primaryGoogleId, pixelId }}>
     (function () {
-      try {
-        if (location.pathname.startsWith('/admin')) return;
-        const params = new URLSearchParams(location.search);
-        const payload = JSON.stringify({
-          path: location.pathname || '/',
-          referrer: document.referrer || '',
-          utm_source: params.get('utm_source') || '',
-          utm_medium: params.get('utm_medium') || '',
-          utm_campaign: params.get('utm_campaign') || '',
-        });
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/analytics/hit/', new Blob([payload], { type: 'application/json' }));
-        } else {
-          fetch('/api/analytics/hit/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: payload,
-            keepalive: true,
-          }).catch(() => {});
+      let trackingLoaded = false;
+
+      function loadGoogleAndMeta() {
+        if (trackingLoaded) return;
+        trackingLoaded = true;
+
+        // 1. Google Tag (GT-P8VLZBTH de WordPress Site Kit) + GA4 (G-7NRX9CHHF8)
+        if (primaryGoogleId) {
+          const gs = document.createElement('script');
+          gs.async = true;
+          gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(primaryGoogleId);
+          document.head.appendChild(gs);
+
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () {
+            window.dataLayer.push(arguments);
+          };
+          window.gtag('js', new Date());
+          if (googleTagId) window.gtag('config', googleTagId);
+          if (ga4Id && ga4Id !== googleTagId) window.gtag('config', ga4Id);
         }
+
+        // 2. Meta Pixel (1024778239316408 — mismo que WordPress)
+        if (pixelId && !window.fbq) {
+          !(function (f, b, e, v, n, t, s) {
+            if (f.fbq) return;
+            n = f.fbq = function () {
+              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+            };
+            if (!f._fbq) f._fbq = n;
+            n.push = n;
+            n.loaded = !0;
+            n.version = '2.0';
+            n.queue = [];
+            t = b.createElement(e);
+            t.async = !0;
+            t.src = v;
+            s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s);
+          })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+          window.fbq('init', pixelId);
+          window.fbq('track', 'PageView');
+        }
+      }
+
+      function sendFirstPartyHit() {
+        try {
+          if (location.pathname.startsWith('/admin')) return;
+          const params = new URLSearchParams(location.search);
+          const payload = JSON.stringify({
+            path: location.pathname || '/',
+            referrer: document.referrer || '',
+            utm_source: params.get('utm_source') || '',
+            utm_medium: params.get('utm_medium') || '',
+            utm_campaign: params.get('utm_campaign') || '',
+          });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/analytics/hit/', new Blob([payload], { type: 'application/json' }));
+          } else {
+            fetch('/api/analytics/hit/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload,
+              keepalive: true,
+            }).catch(() => {});
+          }
+        } catch {}
+      }
+
+      window.__AA_ENABLE_ANALYTICS = function () {
+        loadGoogleAndMeta();
+        sendFirstPartyHit();
+      };
+
+      let consent = null;
+      try {
+        consent = localStorage.getItem('aa_consent');
       } catch {}
+
+      if (consent === 'all') {
+        loadGoogleAndMeta();
+        sendFirstPartyHit();
+      } else if (consent === 'essential') {
+        // Usuario rechazó cookies de analítica y marketing (RGPD / CCPA)
+      } else {
+        // Sin decisión previa: esperar detección de región (/api/geo/)
+        // En Europa (UE/EEE/UK/CH): opt-in estricto RGPD (no cargar hasta aceptar)
+        // En Argentina / resto de América: cargar y permitir rechazar desde el banner
+        const onGeo = (geo) => {
+          if (!geo || !geo.isEEA) {
+            loadGoogleAndMeta();
+            sendFirstPartyHit();
+          }
+        };
+        if (window.__AA_GEO) {
+          onGeo(window.__AA_GEO);
+        } else {
+          window.addEventListener('aa:geo-ready', (e) => onGeo(e.detail), { once: true });
+        }
+      }
     })();
   </script>
 )}

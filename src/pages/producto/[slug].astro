@@ -267,10 +267,28 @@ const categoryName =
   }
 
   .pdp-cta-stack {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
     max-width: 340px;
     margin-bottom: 28px;
+  }
+  :global(html[data-currency="USD"]) .pdp-price-main {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  :global(html[data-currency="USD"]) .pdp-usd {
+    font-size: 30px;
+    font-weight: 700;
+    color: #54595f;
+  }
+  :global(html[data-currency="USD"]) .pdp-ars {
+    font-size: 15px;
+    font-weight: 500;
+    color: #8a827c;
+  }
+  :global(html[data-currency="USD"]) .pdp-cta-stack {
+    flex-direction: column-reverse;
   }
   .pdp-btn-mp {
     width: 100%;

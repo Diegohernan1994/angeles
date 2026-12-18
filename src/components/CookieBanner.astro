@@ -1,0 +1,125 @@
+---
+// Banner de privacidad y cookies compatible con RGPD (Europa), Ley 25.326 (Argentina) y CCPA/LGPD (América)
+---
+
+<div id="aa-cookie-banner" class="ck-banner" hidden role="dialog" aria-label="Preferencias de privacidad y cookies">
+  <div class="ck-text">
+    <strong>Privacidad y cookies</strong>
+    <p id="ck-desc">
+      Usamos cookies esenciales para tu sesión y compras, y cookies de analítica/marketing para mejorar tu experiencia. Podés aceptar todas o usar solo las esenciales.
+      <a href="/privacidad/">Política de Privacidad</a> · <a href="/terminos/">Términos</a>
+    </p>
+  </div>
+  <div class="ck-actions">
+    <button type="button" id="ck-essential" class="ck-btn ck-btn--ghost">Solo esenciales</button>
+    <button type="button" id="ck-accept" class="ck-btn ck-btn--primary">Aceptar todas</button>
+  </div>
+</div>
+
+<style>
+  .ck-banner {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 9990;
+    max-width: 440px;
+    width: calc(100vw - 36px);
+    background: #ffffff;
+    border: 1px solid #e4d8cd;
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(45, 36, 30, 0.16);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-family: var(--font-body, 'Quicksand', sans-serif);
+  }
+  .ck-banner[hidden] {
+    display: none;
+  }
+  .ck-text strong {
+    display: block;
+    font-family: var(--font-heading, 'Montserrat', sans-serif);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ce8b89;
+    margin-bottom: 4px;
+  }
+  .ck-text p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #5c5550;
+  }
+  .ck-text a {
+    color: #ce8b89;
+    text-decoration: underline;
+  }
+  .ck-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .ck-btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-family: var(--font-heading, 'Montserrat', sans-serif);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .ck-btn--ghost {
+    background: #f6f1eb;
+    border: 1px solid #dfd3c8;
+    color: #5c5550;
+  }
+  .ck-btn--ghost:hover {
+    background: #ece3da;
+  }
+  .ck-btn--primary {
+    background: #ce8b89;
+    border: 1px solid #ce8b89;
+    color: #ffffff;
+  }
+  .ck-btn--primary:hover {
+    background: #bc7775;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const banner = document.getElementById('aa-cookie-banner');
+    const acceptBtn = document.getElementById('ck-accept');
+    const essentialBtn = document.getElementById('ck-essential');
+    if (!banner || !acceptBtn || !essentialBtn) return;
+
+    function getConsent() {
+      try { return localStorage.getItem('aa_consent'); } catch { return null; }
+    }
+
+    function saveConsent(val) {
+      try { localStorage.setItem('aa_consent', val); } catch {}
+      document.cookie = 'aa_consent=' + val + '; path=/; max-age=15552000; SameSite=Lax';
+      banner.hidden = true;
+      if (val === 'all' && typeof window.__AA_ENABLE_ANALYTICS === 'function') {
+        window.__AA_ENABLE_ANALYTICS();
+      }
+    }
+
+    if (!getConsent()) {
+      banner.hidden = false;
+    }
+
+    acceptBtn.addEventListener('click', () => saveConsent('all'));
+    essentialBtn.addEventListener('click', () => saveConsent('essential'));
+
+    window.openCookiePreferences = () => {
+      banner.hidden = false;
+    };
+  })();
+</script>
