@@ -1,0 +1,334 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAuthenticatedProfile, isSupabaseConfigured } from '../../lib/supabase';
+import { getAdminAnalyticsSnapshot, normalizePeriod } from '../../lib/admin-metrics';
+
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+if (configured && (!auth || auth.profile.role !== 'admin')) {
+  return Astro.redirect('/mi-aula/?next=/admin/analitica/');
+}
+
+const period = normalizePeriod(Astro.url.searchParams.get('p'));
+const snap = configured ? await getAdminAnalyticsSnapshot(period) : null;
+
+const maxDailyVisits = snap
+  ? Math.max(1, ...snap.traffic.daily.map((d) => d.visits))
+  : 1;
+
+const formatARS = (v: number) => `$ ${Math.round(v).toLocaleString('es-AR')}`;
+const formatUSD = (v: number) => `US$ ${Math.round(v).toLocaleString('en-US')}`;
+---
+
+<BaseLayout title="Analítica del Sitio — Ángeles Achilles">
+  <section class="ana-wrap">
+    <div class="ana-container">
+      <div class="ana-head">
+        <div>
+          <span class="eyebrow">Administración · Métricas en vivo</span>
+          <h1>Panel de Analítica</h1>
+          <p>Visitas únicas, tráfico, conversión, facturación ARS/USD y crecimiento de alumnos en un solo lugar.</p>
+        </div>
+        <div class="ana-actions">
+          <a href="/admin/" class="btn-angeles btn-angeles--light">← Panel Admin</a>
+          <a href="/admin/contactos/" class="btn-angeles btn-angeles--light">CRM Contactos</a>
+          <a href="/admin/facturacion/" class="btn-angeles btn-angeles--light">Facturación</a>
+        </div>
+      </div>
+
+      <!-- FILTRO DE PERÍODO -->
+      <div class="period-bar">
+        <span class="period-label">Período:</span>
+        <a href="/admin/analitica/?p=7d" class={`period-pill ${period === '7d' ? 'is-active' : ''}`}>Últimos 7 días</a>
+        <a href="/admin/analitica/?p=30d" class={`period-pill ${period === '30d' ? 'is-active' : ''}`}>Últimos 30 días</a>
+        <a href="/admin/analitica/?p=90d" class={`period-pill ${period === '90d' ? 'is-active' : ''}`}>Últimos 90 días</a>
+        <a href="/admin/analitica/?p=all" class={`period-pill ${period === 'all' ? 'is-active' : ''}`}>Histórico completo</a>
+      </div>
+
+      {snap && (
+        <>
+          <!-- KPIs PRINCIPALES -->
+          <div class="ana-kpis">
+            <div class="kpi-card">
+              <span>Visitas totales</span>
+              <strong>{snap.traffic.totalVisits.toLocaleString('es-AR')}</strong>
+              <small>{snap.periodLabel}</small>
+            </div>
+            <div class="kpi-card">
+              <span>Visitantes únicos</span>
+              <strong>{snap.traffic.uniqueVisitors.toLocaleString('es-AR')}</strong>
+              <small>Sin bots ni /admin/</small>
+            </div>
+            <div class="kpi-card kpi-card--accent">
+              <span>Facturación ARS</span>
+              <strong>{formatARS(snap.sales.totalARS)}</strong>
+              <small>Ticket prom.: {formatARS(snap.sales.avgTicketARS)}</small>
+            </div>
+            <div class="kpi-card kpi-card--accent">
+              <span>Facturación USD</span>
+              <strong>{formatUSD(snap.sales.totalUSD)}</strong>
+              <small>Ticket prom.: {formatUSD(snap.sales.avgTicketUSD)}</small>
+            </div>
+            <div class="kpi-card">
+              <span>Ventas pagadas</span>
+              <strong>{snap.sales.paidCount}</strong>
+              <small>{snap.sales.pendingCount} pendientes · Conv. {snap.sales.conversionRate}%</small>
+            </div>
+            <div class="kpi-card">
+              <span>Alumnos / Matrículas</span>
+              <strong>+{snap.students.newEnrollments}</strong>
+              <small>Total activas: {snap.students.totalEnrollments} ({snap.students.totalProfiles} cuentas)</small>
+            </div>
+            <div class="kpi-card">
+              <span>Contactos CRM</span>
+              <strong>+{snap.crm.newContacts}</strong>
+              <small>{snap.crm.totalContacts} totales · {snap.crm.pendingMailrelay} pend. Mailrelay</small>
+            </div>
+            <div class="kpi-card">
+              <span>Cupones / Tickets</span>
+              <strong>{snap.coupons.activeCount} / {snap.tickets.openCount}</strong>
+              <small>Cupones activos · Tickets técnicos abiertos</small>
+            </div>
+          </div>
+
+          <!-- GRÁFICO DIARIO DE VISITAS -->
+          <div class="ana-card">
+            <div class="card-head">
+              <div>
+                <h2>Evolución diaria de visitas</h2>
+                <p>Barras en rosa: visitas totales por día. Punto oscuro: visitantes únicos.</p>
+              </div>
+              <span class="badge-soft">{snap.traffic.checkoutVisits} visitas a Checkout</span>
+            </div>
+            {snap.traffic.totalVisits === 0 ? (
+              <p class="empty-note">
+                El contador propio acaba de activarse. A medida que lleguen visitas reales al sitio público, vas a ver la curva diaria acá en vivo.
+              </p>
+            ) : (
+              <div class="chart-scroll">
+                <div class="bar-chart">
+                  {snap.traffic.daily.map((d) => {
+                    const heightPct = Math.max(4, Math.round((d.visits / maxDailyVisits) * 100));
+                    return (
+                      <div class="bar-col" title={`${d.date}: ${d.visits} visitas (${d.uniques} únicas)`}>
+                        <span class="bar-val">{d.visits > 0 ? d.visits : ''}</span>
+                        <div class="bar-track">
+                          <div class="bar-fill" style={`height:${heightPct}%`}></div>
+                        </div>
+                        <span class="bar-lbl">{d.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <!-- GRID 2 COLUMNAS: PÁGINAS + ORÍGENES -->
+          <div class="ana-grid-2">
+            <div class="ana-card">
+              <h2>Páginas más visitadas</h2>
+              {snap.traffic.topPages.length === 0 ? (
+                <p class="empty-note">Sin visitas registradas todavía en este período.</p>
+              ) : (
+                <div class="rank-list">
+                  {snap.traffic.topPages.map((p) => (
+                    <div class="rank-row">
+                      <div class="rank-top">
+                        <code>{p.label}</code>
+                        <span>{p.count} ({p.pct}%)</span>
+                      </div>
+                      <div class="rank-bar"><span style={`width:${Math.max(4, p.pct)}%`}></span></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div class="ana-card">
+              <h2>Origen del tráfico (Referrers / UTM)</h2>
+              {snap.traffic.topReferrers.length === 0 ? (
+                <p class="empty-note">Sin fuentes externas registradas todavía.</p>
+              ) : (
+                <div class="rank-list">
+                  {snap.traffic.topReferrers.map((r) => (
+                    <div class="rank-row">
+                      <div class="rank-top">
+                        <strong>{r.label}</strong>
+                        <span>{r.count} ({r.pct}%)</span>
+                      </div>
+                      <div class="rank-bar"><span style={`width:${Math.max(4, r.pct)}%`}></span></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <!-- GRID 3 COLUMNAS: DISPOSITIVOS + PAÍSES + PASARELAS -->
+          <div class="ana-grid-3">
+            <div class="ana-card">
+              <h2>Dispositivos</h2>
+              {snap.traffic.devices.length === 0 ? (
+                <p class="empty-note">Sin datos todavía.</p>
+              ) : (
+                <div class="rank-list">
+                  {snap.traffic.devices.map((d) => (
+                    <div class="rank-row">
+                      <div class="rank-top">
+                        <strong>{d.label}</strong>
+                        <span>{d.count} ({d.pct}%)</span>
+                      </div>
+                      <div class="rank-bar"><span style={`width:${Math.max(4, d.pct)}%`}></span></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div class="ana-card">
+              <h2>Países (Cloudflare)</h2>
+              {snap.traffic.topCountries.length === 0 ? (
+                <p class="empty-note">Sin datos todavía.</p>
+              ) : (
+                <div class="rank-list">
+                  {snap.traffic.topCountries.map((c) => (
+                    <div class="rank-row">
+                      <div class="rank-top">
+                        <strong>{c.label}</strong>
+                        <span>{c.count} ({c.pct}%)</span>
+                      </div>
+                      <div class="rank-bar"><span style={`width:${Math.max(4, c.pct)}%`}></span></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div class="ana-card">
+              <h2>Cobros por pasarela</h2>
+              <ul class="provider-list">
+                <li>
+                  <span>Mercado Pago</span>
+                  <strong>{snap.sales.byProvider.mercadopago.count} ventas · {formatARS(snap.sales.byProvider.mercadopago.totalARS)}</strong>
+                </li>
+                <li>
+                  <span>PayPal</span>
+                  <strong>{snap.sales.byProvider.paypal.count} ventas · {formatUSD(snap.sales.byProvider.paypal.totalUSD)}</strong>
+                </li>
+                <li>
+                  <span>Manual / Migrado</span>
+                  <strong>{snap.sales.byProvider.manual.count} ventas · {formatARS(snap.sales.byProvider.manual.totalARS)}</strong>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- PRODUCTOS MÁS VENDIDOS -->
+          <div class="ana-card">
+            <h2>Productos y cursos más vendidos ({snap.periodLabel})</h2>
+            {snap.sales.topProducts.length === 0 ? (
+              <p class="empty-note">No hay ventas pagadas en este período.</p>
+            ) : (
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Producto / Curso</th>
+                      <th>Ventas</th>
+                      <th>Total ARS</th>
+                      <th>Total USD</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {snap.sales.topProducts.map((p) => (
+                      <tr>
+                        <td><strong>{p.title}</strong></td>
+                        <td>{p.count}</td>
+                        <td>{p.totalARS > 0 ? formatARS(p.totalARS) : '—'}</td>
+                        <td>{p.totalUSD > 0 ? formatUSD(p.totalUSD) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ana-wrap { padding: 48px 0 88px; background: var(--color-cream); min-height: 82vh; }
+  .ana-container { max-width: 1420px; margin: 0 auto; padding: 0 28px; display: flex; flex-direction: column; gap: 22px; }
+  .ana-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+  .eyebrow { display: block; font-family: var(--font-heading); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-rose); margin-bottom: 6px; }
+  .ana-head h1 { font-family: var(--font-heading); font-size: 30px; font-weight: 400; color: var(--color-rose); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
+  .ana-head p { margin: 0; font-size: 14px; color: var(--color-text-light); }
+  .ana-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .period-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .period-label { font-family: var(--font-heading); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-light); margin-right: 4px; }
+  .period-pill { padding: 8px 14px; background: #fff; border: 1px solid #e6dfd5; color: var(--color-text); font-size: 13px; text-decoration: none; font-family: var(--font-heading); transition: 0.18s; }
+  .period-pill:hover { border-color: var(--color-rose); color: var(--color-rose); }
+  .period-pill.is-active { background: var(--color-rose); border-color: var(--color-rose); color: #fff; }
+
+  .ana-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .kpi-card { background: #fff; border: 1px solid #ece5dc; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+  .kpi-card--accent { border-top: 3px solid var(--color-rose); }
+  .kpi-card span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-light); font-family: var(--font-heading); }
+  .kpi-card strong { font-size: 26px; font-family: var(--font-heading); font-weight: 500; color: var(--color-text); }
+  .kpi-card small { font-size: 12px; color: var(--color-text-light); }
+
+  .ana-card { background: #fff; border: 1px solid #ece5dc; padding: 24px 26px; }
+  .ana-card h2 { font-family: var(--font-heading); font-size: 15px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--color-rose); margin: 0 0 14px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .card-head h2 { margin-bottom: 4px; }
+  .card-head p { margin: 0; font-size: 13px; color: var(--color-text-light); }
+  .badge-soft { background: #f8f2ed; color: var(--color-rose); border: 1px solid #eadcd4; padding: 6px 12px; font-size: 12px; font-family: var(--font-heading); }
+  .empty-note { margin: 0; font-size: 14px; color: var(--color-text-light); background: #faf7f3; padding: 16px; border: 1px dashed #e2d8cc; }
+
+  .chart-scroll { overflow-x: auto; padding-bottom: 6px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; min-height: 180px; min-width: 560px; padding-top: 18px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 24px; }
+  .bar-val { font-size: 11px; color: var(--color-text-light); height: 14px; }
+  .bar-track { width: 100%; height: 130px; display: flex; align-items: flex-end; justify-content: center; background: #faf6f1; border-radius: 4px; overflow: hidden; }
+  .bar-fill { width: 100%; background: linear-gradient(180deg, var(--color-rose), #c78b88); border-radius: 4px 4px 0 0; transition: height 0.25s ease; }
+  .bar-lbl { font-size: 10px; color: var(--color-text-light); font-family: var(--font-heading); }
+
+  .ana-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .ana-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+
+  .rank-list { display: flex; flex-direction: column; gap: 12px; }
+  .rank-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 5px; }
+  .rank-top code { background: #f8f4ef; padding: 2px 7px; font-size: 12px; color: var(--color-text); }
+  .rank-bar { height: 7px; background: #f3ede6; border-radius: 99px; overflow: hidden; }
+  .rank-bar span { display: block; height: 100%; background: var(--color-rose); border-radius: 99px; }
+
+  .provider-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .provider-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; background: #faf7f3; border: 1px solid #eee6dc; font-size: 13px; }
+  .provider-list span { color: var(--color-text-light); font-family: var(--font-heading); }
+  .provider-list strong { color: var(--color-text); font-weight: 600; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #eee7de; }
+  th { font-family: var(--font-heading); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-light); background: #faf7f3; }
+
+  @media (max-width: 1080px) {
+    .ana-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ana-grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .ana-container { padding: 0 16px; }
+    .ana-grid-2 { grid-template-columns: 1fr; }
+    .ana-kpis { grid-template-columns: 1fr; }
+  }
+</style>

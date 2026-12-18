@@ -14,6 +14,7 @@ export const SITE_CONFIG = {
   logoUrl: '/uploads/2024/02/Recurso-3@4x.png',
   metaPixelId: import.meta.env.PUBLIC_META_PIXEL_ID || '1024778239316408',
   ga4Id: import.meta.env.PUBLIC_GA4_ID || 'G-7NRX9CHHF8',
+  googleTagId: import.meta.env.PUBLIC_GOOGLE_TAG_ID || 'GT-P8VLZBTH',
 };
 
 export const NAV_ITEMS: NavItem[] = [

@@ -42,6 +42,8 @@ const pendingCount = totalCount - syncedCount;
         </div>
         <div class="crm-head-actions">
           <a href="/admin/" class="btn-angeles btn-angeles--light">← Panel Admin</a>
+          <a href="/admin/analitica/" class="btn-angeles btn-angeles--light">Analítica</a>
+          <a href="/admin/facturacion/" class="btn-angeles btn-angeles--light">Facturación</a>
           <a href="/api/admin/contacts/?format=csv" class="btn-angeles btn-angeles--light">Exportar CSV</a>
           <button type="button" id="sync-all-btn" class="btn-angeles" disabled={!mailrelayReady || pendingCount === 0}>
             Enviar pendientes a Mailrelay ({pendingCount})

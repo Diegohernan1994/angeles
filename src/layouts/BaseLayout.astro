@@ -3,6 +3,7 @@ import Analytics from '../components/Analytics.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SakuraAssistant from '../components/SakuraAssistant.astro';
+import AdminAssistant from '../components/AdminAssistant.astro';
 import { SITE_CONFIG } from '../data/navigation';
 import '../styles/global.css';
 
@@ -86,5 +87,6 @@ const jsonLd = {
     </main>
     {!hideChrome && <Footer />}
     {!hideChrome && !isAdminRoute && <SakuraAssistant />}
+    {!hideChrome && isAdminRoute && <AdminAssistant />}
   </body>
 </html>
