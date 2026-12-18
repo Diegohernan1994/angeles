@@ -9,6 +9,7 @@ import {
   sendEmail,
 } from './email';
 import { SITE_CONFIG } from '../data/navigation';
+import { notifyTelegramNewSale } from './telegram';
 
 export interface FulfillResult {
   alreadyPaid: boolean;
@@ -220,6 +221,20 @@ export async function fulfillPaidOrder(params: {
              <p><strong>Pasarela:</strong> ${order.provider} · <strong>Monto:</strong> ${order.currency} ${order.amount}</p>
              <p><strong>ID Pago:</strong> ${params.providerPaymentId}</p>`,
     });
+  }
+
+  // 4b. Notificación instantánea por Telegram a admins autorizados
+  if (product) {
+    await notifyTelegramNewSale({
+      productTitle: product.title,
+      category: product.category,
+      customerName,
+      customerEmail: cleanEmail,
+      currency: String(order.currency || 'ARS'),
+      amount: Number(order.amount) || 0,
+      provider: String(order.provider || 'mercadopago'),
+      enrolled,
+    }).catch(() => {});
   }
 
   return {
