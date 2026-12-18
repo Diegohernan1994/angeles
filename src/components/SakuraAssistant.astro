@@ -113,7 +113,13 @@
   >
     <div class="aa-top-bar">
       <div class="aa-top-left">
-        <span class="aa-top-dot" aria-hidden="true"></span>
+        <button type="button" id="aa-ai-back" class="aa-back-btn is-hidden" aria-label="Volver al menú principal">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+        <span class="aa-top-dot" id="aa-top-dot" aria-hidden="true"></span>
         <span class="aa-top-title">Asistente Ángeles Achilles IA</span>
       </div>
       <button type="button" id="aa-ai-close" class="aa-close-btn" aria-label="Cerrar asistente">
@@ -201,6 +207,8 @@
     const fab = document.getElementById('aa-ai-fab');
     const drawer = document.getElementById('aa-ai-drawer');
     const closeBtn = document.getElementById('aa-ai-close');
+    const backBtn = document.getElementById('aa-ai-back');
+    const topDot = document.getElementById('aa-top-dot');
     const helloEl = document.getElementById('aa-ai-hello');
     const threadEl = document.getElementById('aa-ai-thread');
     const messagesEl = document.getElementById('aa-ai-messages');
@@ -243,6 +251,19 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && isOpen) setOpen(false);
     });
+
+    function goBackToMenu() {
+      history.length = 0;
+      messagesEl.innerHTML = '';
+      threadEl?.classList.add('is-hidden');
+      helloEl?.classList.remove('is-hidden');
+      backBtn?.classList.add('is-hidden');
+      topDot?.classList.remove('is-hidden');
+      input.value = '';
+      syncInputState();
+      input.focus();
+    }
+    backBtn?.addEventListener('click', goBackToMenu);
 
     // Periodic blinking
     setInterval(() => {
@@ -371,7 +392,10 @@
         <div class="aa-ai-body">
           <div class="aa-ai-text">${formatReplyHtml(replyText)}</div>
           ${actionsHtml}
-          <button type="button" class="aa-copy-btn">Copiar</button>
+          <div class="aa-msg-tools">
+            <button type="button" class="aa-copy-btn">Copiar</button>
+            <button type="button" class="aa-copy-btn aa-back-inline-btn">← Volver al menú</button>
+          </div>
         </div>
       `;
       const copyBtn = row.querySelector('.aa-copy-btn');
@@ -382,6 +406,7 @@
           setTimeout(() => (copyBtn.textContent = 'Copiar'), 1500);
         } catch {}
       });
+      row.querySelector('.aa-back-inline-btn')?.addEventListener('click', goBackToMenu);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
@@ -392,6 +417,8 @@
       isSending = true;
       input.value = '';
       syncInputState();
+      backBtn?.classList.remove('is-hidden');
+      topDot?.classList.add('is-hidden');
       appendUserBubble(clean);
       const thinkingRow = appendThinkingBubble();
 
@@ -582,6 +609,35 @@
   .aa-close-btn:hover {
     background: rgba(0, 0, 0, 0.1);
     color: #1d1d1f;
+  }
+  .aa-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    border: none;
+    background: rgba(215, 142, 142, 0.14);
+    color: #9e5353;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px 4px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .aa-back-btn:hover {
+    background: rgba(215, 142, 142, 0.26);
+    color: #7a3b3b;
+  }
+  .aa-back-btn.is-hidden,
+  .aa-top-dot.is-hidden {
+    display: none;
+  }
+  .aa-msg-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
   }
 
   .aa-hello {

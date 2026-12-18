@@ -393,6 +393,24 @@ function deterministicStrictReply(
     };
   }
 
+  // 10b. Closing / thanks / farewell
+  if (
+    /^(ok|okay|listo|genial|perfecto|buenisimo|excelente|barbaro|joya|claro|entendido|dale|bien|gracias|muchas gracias|mil gracias|ok gracias|chau|adios|hasta luego|nos vemos|eso era todo|nada mas|todo claro|todo bien)[!.,\s]*$/.test(
+      q.trim()
+    ) ||
+    /(^|\s)(muchas gracias|mil gracias|gracias por|me sirvio|eso era todo|hasta luego|nos vemos|chau)(\s|$|[!.,])/.test(q)
+  ) {
+    return {
+      mode: 'strict-kb',
+      reply:
+        '¡De nada! Me alegra haberte ayudado. 😊\n\nSi te surge otra consulta sobre cursos, e-books, pagos o tu cuenta, estoy acá cuando me necesites. ¡Que tengas un hermoso día!',
+      actions: [
+        { label: 'Ver catálogo', href: '/mis-cursos/' },
+        { label: 'Ir a Mi Aula', href: '/mi-aula/' },
+      ],
+    };
+  }
+
   // Fallback strictly limited to site scope
   return {
     mode: 'strict-kb',
