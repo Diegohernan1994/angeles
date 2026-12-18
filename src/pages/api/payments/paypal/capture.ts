@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { capturePayPalOrder, isValidUuid } from '../../../../lib/payments';
 import { fulfillPaidOrder } from '../../../../lib/fulfillment';
 import { createSupabaseAdminClient } from '../../../../lib/supabase';
+import { logSystemError } from '../../../../lib/logger';
 
 export const prerender = false;
 
@@ -73,7 +74,14 @@ export const GET: APIRoute = async ({ url, redirect }) => {
     return redirect(
       `/pago/resultado/?provider=paypal&status=failure&order_id=${encodeURIComponent(order.id)}`
     );
-  } catch {
+  } catch (err: any) {
+    await logSystemError({
+      source: 'pagos',
+      route: '/api/payments/paypal/capture/',
+      message: err?.message || 'Error capturando pago en PayPal',
+      context: { paypalOrderId, orderIdParam },
+      notifyTelegram: true,
+    });
     const safeOrder = isValidUuid(orderIdParam) ? `&order_id=${encodeURIComponent(orderIdParam!)}` : '';
     return redirect(`/pago/resultado/?provider=paypal&status=failure${safeOrder}`);
   }

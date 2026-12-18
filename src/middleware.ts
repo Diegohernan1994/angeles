@@ -5,6 +5,7 @@ const SSR_NO_SLASH_PATHS = new Set([
   '/admin/analitica',
   '/admin/contactos',
   '/admin/facturacion',
+  '/admin/logs',
   '/mi-aula',
   '/mi-cuenta',
   '/recuperar-clave',

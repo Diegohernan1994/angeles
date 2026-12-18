@@ -1,0 +1,276 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { createSupabaseAdminClient, getAuthenticatedProfile, isSupabaseConfigured } from '../../lib/supabase';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const configured = isSupabaseConfigured();
+const auth = configured ? await getAuthenticatedProfile(Astro.request, Astro.cookies) : null;
+
+if (configured && (!auth || auth.profile.role !== 'admin')) {
+  return Astro.redirect('/mi-aula/?next=/admin/logs/');
+}
+
+let logs: any[] = [];
+if (configured) {
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from('error_logs')
+    .select('id, source, level, route, message, context, user_email, resolved, created_at')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  logs = data || [];
+}
+
+const openCount = logs.filter((l) => !l.resolved).length;
+const pagosCount = logs.filter((l) => !l.resolved && l.source === 'pagos').length;
+const emailCount = logs.filter((l) => !l.resolved && l.source === 'email').length;
+
+function fmtDate(iso: string) {
+  try {
+    return new Date(iso).toLocaleString('es-AR', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+---
+
+<BaseLayout title="Registro de Errores (Logs) — Ángeles Achilles">
+  <section class="logs-wrap">
+    <div class="logs-container">
+      <div class="logs-head">
+        <div>
+          <span class="eyebrow">Administración · Diagnóstico técnico</span>
+          <h1>Registro de Errores (Logs)</h1>
+          <p>Historial en vivo de errores de pagos, correos, autenticación y Telegram para detectar y resolver cualquier falla al instante.</p>
+        </div>
+        <div class="logs-actions">
+          <a href="/admin/" class="btn-angeles btn-angeles--light">← Panel Admin</a>
+          <a href="/admin/analitica/" class="btn-angeles btn-angeles--light">Analítica</a>
+          <button type="button" class="btn-angeles btn-angeles--light" id="btn-clear-resolved">Limpiar resueltos</button>
+          <button type="button" class="btn-angeles btn-angeles--light" id="btn-clear-old">Limpiar &gt;30 días</button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="logs-kpis">
+        <div class="kpi-card">
+          <span>Registros guardados</span>
+          <strong>{logs.length}</strong>
+        </div>
+        <div class="kpi-card kpi-card--warn">
+          <span>Abiertos</span>
+          <strong>{openCount}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Pagos (abiertos)</span>
+          <strong>{pagosCount}</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Emails (abiertos)</span>
+          <strong>{emailCount}</strong>
+        </div>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="logs-card">
+        <div class="logs-filters">
+          <input type="search" id="log-search" placeholder="Buscar por mensaje, ruta o email..." />
+          <select id="log-source">
+            <option value="all">Todos los módulos</option>
+            <option value="pagos">Pagos (MP / PayPal)</option>
+            <option value="email">Emails (Resend)</option>
+            <option value="auth">Auth / Claves</option>
+            <option value="telegram">Telegram</option>
+            <option value="tickets">Tickets</option>
+            <option value="api">API general</option>
+          </select>
+          <select id="log-status">
+            <option value="open">Solo abiertos</option>
+            <option value="all">Todos (incl. resueltos)</option>
+            <option value="resolved">Solo resueltos</option>
+          </select>
+        </div>
+
+        {logs.length === 0 ? (
+          <p class="empty-ok">✅ No hay errores registrados. ¡Todo viene funcionando limpio!</p>
+        ) : (
+          <div class="log-list" id="log-list">
+            {logs.map((l) => {
+              const ctxText = JSON.stringify(l.context || {}, null, 2);
+              const copyPayload = `[${l.source.toUpperCase()}] ${l.created_at}\nRuta: ${l.route || '-'}\nMensaje: ${l.message}\nUsuario: ${l.user_email || '-'}\nDetalle: ${ctxText}`;
+              return (
+                <article
+                  class={`log-item ${l.resolved ? 'is-resolved' : ''}`}
+                  data-id={l.id}
+                  data-source={l.source}
+                  data-resolved={l.resolved ? '1' : '0'}
+                  data-search={`${l.source} ${l.route} ${l.message} ${l.user_email} ${ctxText}`.toLowerCase()}
+                >
+                  <div class="log-top">
+                    <div class="log-meta">
+                      <span class={`badge badge--${l.source}`}>{l.source}</span>
+                      <span class={`badge badge--${l.level}`}>{l.level}</span>
+                      {l.route && <code>{l.route}</code>}
+                      <span class="log-date">{fmtDate(l.created_at)}</span>
+                      {l.user_email && <span class="log-user">{l.user_email}</span>}
+                    </div>
+                    <div class="log-btns">
+                      <button type="button" class="mini-btn" data-copy={copyPayload}>Copiar</button>
+                      <button type="button" class="mini-btn" data-toggle={l.id} data-next={l.resolved ? '0' : '1'}>
+                        {l.resolved ? 'Reabrir' : '✓ Resuelto'}
+                      </button>
+                      <button type="button" class="mini-btn mini-btn--del" data-del={l.id}>✕</button>
+                    </div>
+                  </div>
+                  <p class="log-msg">{l.message}</p>
+                  {ctxText !== '{}' && (
+                    <details class="log-ctx">
+                      <summary>Ver detalle técnico</summary>
+                      <pre>{ctxText}</pre>
+                    </details>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .logs-wrap { padding: 48px 0 88px; background: var(--color-cream); min-height: 82vh; }
+  .logs-container { max-width: 1380px; margin: 0 auto; padding: 0 28px; display: flex; flex-direction: column; gap: 20px; }
+  .logs-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+  .eyebrow { display: block; font-family: var(--font-heading); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-rose); margin-bottom: 6px; }
+  .logs-head h1 { font-family: var(--font-heading); font-size: 28px; font-weight: 400; color: var(--color-rose); text-transform: uppercase; margin: 0 0 6px; }
+  .logs-head p { margin: 0; font-size: 14px; color: var(--color-text-light); }
+  .logs-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .logs-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .kpi-card { background: #fff; border: 1px solid #ece5dc; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
+  .kpi-card--warn { border-top: 3px solid var(--color-rose); }
+  .kpi-card span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-light); font-family: var(--font-heading); }
+  .kpi-card strong { font-size: 26px; font-family: var(--font-heading); font-weight: 500; color: var(--color-text); }
+
+  .logs-card { background: #fff; border: 1px solid #ece5dc; padding: 22px 24px; }
+  .logs-filters { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .logs-filters input, .logs-filters select { height: 42px; padding: 8px 12px; border: 1px solid #dfd6cd; font-size: 14px; background: #fff; }
+  .empty-ok { margin: 0; padding: 24px; text-align: center; background: #f2f8f4; border: 1px solid #cde5d5; color: #266b44; font-size: 15px; }
+
+  .log-list { display: flex; flex-direction: column; gap: 12px; }
+  .log-item { border: 1px solid #ece5dc; border-left: 4px solid #c95c5c; padding: 14px 16px; background: #fffdfb; }
+  .log-item.is-resolved { border-left-color: #6aa87f; opacity: 0.65; background: #faf9f7; }
+  .log-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .log-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .log-meta code { background: #f5efe9; padding: 2px 7px; font-size: 11.5px; color: #4a4540; }
+  .log-date, .log-user { color: #8a827c; }
+  .badge { padding: 2px 8px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 999px; }
+  .badge--pagos { background: #fdecec; color: #9e2f2f; }
+  .badge--email { background: #fdf4e3; color: #8c5c12; }
+  .badge--auth { background: #eeeafc; color: #4e3b94; }
+  .badge--telegram { background: #e6f3fa; color: #1d648b; }
+  .badge--tickets, .badge--api { background: #f2eee9; color: #5c5550; }
+  .badge--error { background: #c95c5c; color: #fff; }
+  .badge--warn { background: #d49a3a; color: #fff; }
+
+  .log-btns { display: flex; gap: 6px; }
+  .mini-btn { padding: 5px 10px; font-size: 12px; border: 1px solid #dfd6cd; background: #fff; color: #5c5550; cursor: pointer; }
+  .mini-btn:hover { border-color: var(--color-rose); color: var(--color-rose); }
+  .mini-btn--del:hover { border-color: #b93838; color: #b93838; }
+
+  .log-msg { margin: 0; font-size: 14px; font-weight: 600; color: #36322f; }
+  .log-ctx { margin-top: 8px; font-size: 12.5px; }
+  .log-ctx summary { cursor: pointer; color: var(--color-rose); font-weight: 600; }
+  .log-ctx pre { margin: 8px 0 0; padding: 10px 12px; background: #262422; color: #f4eee8; overflow-x: auto; font-size: 12px; border-radius: 6px; }
+
+  @media (max-width: 900px) {
+    .logs-kpis { grid-template-columns: repeat(2, 1fr); }
+    .logs-filters { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const searchEl = document.getElementById('log-search');
+    const sourceEl = document.getElementById('log-source');
+    const statusEl = document.getElementById('log-status');
+    const items = Array.from(document.querySelectorAll('.log-item'));
+
+    function applyFilters() {
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      const src = sourceEl?.value || 'all';
+      const st = statusEl?.value || 'open';
+
+      items.forEach((el) => {
+        const matchQ = !q || (el.getAttribute('data-search') || '').includes(q);
+        const matchSrc = src === 'all' || el.getAttribute('data-source') === src;
+        const isRes = el.getAttribute('data-resolved') === '1';
+        const matchSt = st === 'all' || (st === 'open' && !isRes) || (st === 'resolved' && isRes);
+        el.style.display = matchQ && matchSrc && matchSt ? '' : 'none';
+      });
+    }
+
+    searchEl?.addEventListener('input', applyFilters);
+    sourceEl?.addEventListener('change', applyFilters);
+    statusEl?.addEventListener('change', applyFilters);
+    applyFilters();
+
+    async function callLogsApi(payload) {
+      const res = await fetch('/api/admin/logs/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('Error actualizando log');
+    }
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
+          const orig = btn.textContent;
+          btn.textContent = '¡Copiado!';
+          setTimeout(() => (btn.textContent = orig), 1400);
+        } catch {}
+      });
+    });
+
+    document.querySelectorAll('[data-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.getAttribute('data-toggle'));
+        const next = btn.getAttribute('data-next') === '1';
+        await callLogsApi({ action: 'toggle_resolved', id, resolved: next });
+        window.location.reload();
+      });
+    });
+
+    document.querySelectorAll('[data-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.getAttribute('data-del'));
+        await callLogsApi({ action: 'delete', id });
+        window.location.reload();
+      });
+    });
+
+    document.getElementById('btn-clear-resolved')?.addEventListener('click', async () => {
+      await callLogsApi({ action: 'clear_resolved' });
+      window.location.reload();
+    });
+
+    document.getElementById('btn-clear-old')?.addEventListener('click', async () => {
+      await callLogsApi({ action: 'clear_old' });
+      window.location.reload();
+    });
+  })();
+</script>

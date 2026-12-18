@@ -7,6 +7,7 @@ import {
 } from '../../../../lib/payments';
 import { fulfillPaidOrder } from '../../../../lib/fulfillment';
 import { createSupabaseAdminClient } from '../../../../lib/supabase';
+import { logSystemError } from '../../../../lib/logger';
 
 export const prerender = false;
 
@@ -34,6 +35,13 @@ export const POST: APIRoute = async ({ request, url }) => {
     });
 
     if (!validSig) {
+      await logSystemError({
+        source: 'pagos',
+        level: 'warn',
+        route: '/api/payments/mercadopago/webhook/',
+        message: 'Firma HMAC de webhook Mercado Pago inválida o vencida',
+        context: { dataId, hasSig: Boolean(request.headers.get('x-signature')) },
+      });
       return new Response(JSON.stringify({ error: 'Firma HMAC de webhook inválida.' }), {
         status: 401,
         headers,
@@ -69,6 +77,13 @@ export const POST: APIRoute = async ({ request, url }) => {
     if (status === 'approved') {
       const check = verifyMercadoPagoPaymentMatchesOrder(payment, order);
       if (!check.ok) {
+        await logSystemError({
+          source: 'pagos',
+          route: '/api/payments/mercadopago/webhook/',
+          message: `Validación de pago MP falló: ${check.reason}`,
+          context: { orderId, paymentId: payment.id, paid: payment.transaction_amount, expected: order.amount },
+          notifyTelegram: true,
+        });
         return new Response(JSON.stringify({ error: `Validación de pago falló: ${check.reason}` }), {
           status: 400,
           headers,
@@ -125,6 +140,12 @@ export const POST: APIRoute = async ({ request, url }) => {
 
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
   } catch (err: any) {
+    await logSystemError({
+      source: 'pagos',
+      route: '/api/payments/mercadopago/webhook/',
+      message: err?.message || 'Error procesando webhook MP.',
+      notifyTelegram: true,
+    });
     return new Response(JSON.stringify({ error: err?.message || 'Error procesando webhook MP.' }), {
       status: 500,
       headers,

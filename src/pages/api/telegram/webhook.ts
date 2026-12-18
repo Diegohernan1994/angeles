@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createSupabaseAdminClient, isSupabaseConfigured } from '../../../lib/supabase';
 import { getAdminAnalyticsSnapshot, type MetricsPeriod } from '../../../lib/admin-metrics';
+import { logSystemError } from '../../../lib/logger';
 import {
   answerTelegramCallback,
   editTelegramMessage,
@@ -537,7 +538,12 @@ export const POST: APIRoute = async ({ request }) => {
       `No entendí ese pedido todavía. Escribí /ayuda para ver ejemplos de lo que podés consultarme o cambiar.`
     );
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: okHeaders });
-  } catch {
+  } catch (err: any) {
+    await logSystemError({
+      source: 'telegram',
+      route: '/api/telegram/webhook/',
+      message: err?.message || 'Error inesperado procesando update de Telegram',
+    });
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: okHeaders });
   }
 };

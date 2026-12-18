@@ -1,3 +1,5 @@
+import { logSystemError } from './logger';
+
 export interface SendEmailInput {
   to: string | string[];
   subject: string;
@@ -44,11 +46,25 @@ export async function sendEmail(input: SendEmailInput): Promise<{ sent: boolean;
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { sent: false, error: data?.message || `Resend HTTP ${res.status}` };
+      const errMsg = data?.message || `Resend HTTP ${res.status}`;
+      await logSystemError({
+        source: 'email',
+        route: 'sendEmail',
+        message: errMsg,
+        context: { to: input.to, subject: input.subject, status: res.status },
+      });
+      return { sent: false, error: errMsg };
     }
     return { sent: true, id: data?.id };
   } catch (err: any) {
-    return { sent: false, error: err?.message || 'Error conectando con Resend' };
+    const errMsg = err?.message || 'Error conectando con Resend';
+    await logSystemError({
+      source: 'email',
+      route: 'sendEmail',
+      message: errMsg,
+      context: { to: input.to, subject: input.subject },
+    });
+    return { sent: false, error: errMsg };
   }
 }
 
