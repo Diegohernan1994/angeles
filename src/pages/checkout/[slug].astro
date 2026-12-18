@@ -9,6 +9,7 @@ import {
 import { isMercadoPagoConfigured, isPayPalConfigured } from '../../lib/payments';
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 const { slug } = Astro.params;
 const initialCurrency = Astro.url.searchParams.get('currency')?.toUpperCase() === 'USD' ? 'USD' : 'ARS';
@@ -61,6 +62,16 @@ const auth = isSupabaseConfigured()
   ? await getAuthenticatedProfile(Astro.request, Astro.cookies)
   : null;
 
+const userCountry = String((auth?.profile as any)?.country || 'Argentina');
+const recommendedCurrency =
+  Astro.url.searchParams.get('currency')?.toUpperCase() === 'USD'
+    ? 'USD'
+    : Astro.url.searchParams.get('currency')?.toUpperCase() === 'ARS'
+      ? 'ARS'
+      : userCountry.toLowerCase() === 'argentina'
+        ? 'ARS'
+        : 'USD';
+
 const mpReady = isMercadoPagoConfigured();
 const ppReady = isPayPalConfigured();
 
@@ -106,97 +117,154 @@ const categoryLabel =
         </ul>
       </aside>
 
-      <!-- FORMULARIO DE PAGO -->
+      <!-- FORMULARIO DE PAGO (EXIGE CUENTA ACTIVA) -->
       <div class="chk-form-card">
-        <h2>Completá tus datos</h2>
-        <p class="chk-sub">
-          Usaremos este correo para enviarte tu comprobante y{' '}
-          {product.category === 'curso'
-            ? 'activar tu acceso a Mi Aula.'
-            : product.category === 'ebook'
-              ? 'el enlace de descarga de tu E-book.'
-              : 'confirmar tu reserva de asesoría.'}
-        </p>
+        {!auth ? (
+          <div class="chk-auth-gate">
+            <h2>Creá tu cuenta para comprar</h2>
+            <p class="chk-sub">
+              Para proteger tus accesos (cursos, e-books y comprobantes), necesitás una cuenta. Solo te pedimos correo, contraseña y país — te lleva 10 segundos.
+            </p>
 
-        <form id="checkout-form" data-slug={product.slug}>
-          <label>
-            Nombre y apellido
-            <input
-              type="text"
-              name="customerName"
-              required
-              autocomplete="name"
-              placeholder="Ej: María González"
-              value={auth?.profile?.full_name || ''}
-            />
-          </label>
+            <div class="chk-auth-tabs" role="tablist">
+              <button type="button" class="chk-tab is-active" data-chk-tab="register">Crear cuenta</button>
+              <button type="button" class="chk-tab" data-chk-tab="login">Ya tengo cuenta</button>
+            </div>
 
-          <label>
-            Correo electrónico
-            <input
-              type="email"
-              name="customerEmail"
-              required
-              autocomplete="email"
-              placeholder="tu@email.com"
-              value={auth?.profile?.email || auth?.user?.email || ''}
-            />
-          </label>
+            <form id="chk-register-form" class="chk-inline-auth" data-chk-panel="register">
+              <label>
+                Correo electrónico
+                <input type="email" name="email" required autocomplete="email" placeholder="tu@email.com" />
+              </label>
+              <label>
+                Contraseña (mínimo 6 caracteres)
+                <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+              </label>
+              <label>
+                País
+                <select name="country" required>
+                  <option value="Argentina" selected>Argentina</option>
+                  <option value="Uruguay">Uruguay</option>
+                  <option value="Chile">Chile</option>
+                  <option value="Paraguay">Paraguay</option>
+                  <option value="Bolivia">Bolivia</option>
+                  <option value="Perú">Perú</option>
+                  <option value="Colombia">Colombia</option>
+                  <option value="México">México</option>
+                  <option value="España">España</option>
+                  <option value="Estados Unidos">Estados Unidos</option>
+                  <option value="Ecuador">Ecuador</option>
+                  <option value="Venezuela">Venezuela</option>
+                  <option value="Costa Rica">Costa Rica</option>
+                  <option value="Panamá">Panamá</option>
+                  <option value="Brasil">Brasil</option>
+                  <option value="Otro país">Otro país</option>
+                </select>
+              </label>
+              <button type="submit" class="btn-angeles" style="width:100%;">Crear cuenta y continuar al pago</button>
+              <p class="chk-msg" id="chk-reg-msg" aria-live="polite"></p>
+            </form>
 
-          <div class="chk-coupon-box">
-            <label>
-              ¿Tenés un cupón de descuento? (opcional)
-              <div class="chk-coupon-row">
+            <form id="chk-login-form" class="chk-inline-auth is-hidden" data-chk-panel="login">
+              <label>
+                Correo electrónico
+                <input type="email" name="email" required autocomplete="email" placeholder="tu@email.com" />
+              </label>
+              <label>
+                Contraseña
+                <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" />
+              </label>
+              <button type="submit" class="btn-angeles" style="width:100%;">Iniciar sesión y continuar al pago</button>
+              <p class="chk-msg" id="chk-login-msg" aria-live="polite"></p>
+              <a href={`/mi-aula/?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`} class="chk-forgot-link">
+                ¿Olvidaste tu contraseña? Recuperala acá →
+              </a>
+            </form>
+          </div>
+        ) : (
+          <>
+            <div class="chk-account-pill">
+              <span>Cuenta conectada: <strong>{auth.profile.email || auth.user.email}</strong> ({userCountry})</span>
+            </div>
+            <h2>Confirmá tu compra</h2>
+            <p class="chk-sub">
+              Tu compra quedará vinculada a tu cuenta y enviaremos el comprobante{' '}
+              {product.category === 'curso'
+                ? 'y el alta automática en Mi Aula.'
+                : product.category === 'ebook'
+                  ? 'y el enlace de descarga (además de quedar disponible en Mi Cuenta).'
+                  : 'y el enlace para coordinar tu asesoría 1:1.'}
+            </p>
+
+            <form id="checkout-form" data-slug={product.slug}>
+              <input type="hidden" name="customerEmail" value={auth.profile.email || auth.user.email || ''} />
+              <label>
+                Nombre y apellido (opcional)
                 <input
                   type="text"
-                  id="coupon-input"
-                  name="couponCode"
-                  placeholder="Ej: FENGSHUI10"
-                  autocomplete="off"
-                  value={Astro.url.searchParams.get('cupon')?.toUpperCase() || ''}
+                  name="customerName"
+                  autocomplete="name"
+                  placeholder="Ej: María González"
+                  value={auth.profile.full_name || ''}
                 />
-                <button type="button" id="apply-coupon-btn" class="chk-coupon-btn">Aplicar</button>
+              </label>
+
+              <div class="chk-coupon-box">
+                <label>
+                  ¿Tenés un cupón de descuento? (opcional)
+                  <div class="chk-coupon-row">
+                    <input
+                      type="text"
+                      id="coupon-input"
+                      name="couponCode"
+                      placeholder="Ej: FENGSHUI10"
+                      autocomplete="off"
+                      value={Astro.url.searchParams.get('cupon')?.toUpperCase() || ''}
+                    />
+                    <button type="button" id="apply-coupon-btn" class="chk-coupon-btn">Aplicar</button>
+                  </div>
+                </label>
+                <p id="coupon-msg" class="chk-coupon-msg" aria-live="polite"></p>
               </div>
-            </label>
-            <p id="coupon-msg" class="chk-coupon-msg" aria-live="polite"></p>
-          </div>
 
-          <div class="chk-methods">
-            <span class="chk-methods-label">Elegí tu medio de pago:</span>
+              <div class="chk-methods">
+                <span class="chk-methods-label">Elegí tu medio de pago:</span>
 
-            <button
-              type="button"
-              class={`pay-btn pay-btn--mp ${initialCurrency === 'ARS' ? 'is-recommended' : ''}`}
-              data-provider="mercadopago"
-              disabled={!mpReady}
-            >
-              <span id="mp-btn-label">🇦🇷 Pagar {formatARS(Number(product.price_ars))} con Mercado Pago</span>
-              <small>Tarjetas de crédito/débito, dinero en cuenta o transferencia</small>
-            </button>
+                <button
+                  type="button"
+                  class={`pay-btn pay-btn--mp ${recommendedCurrency === 'ARS' ? 'is-recommended' : ''}`}
+                  data-provider="mercadopago"
+                  disabled={!mpReady}
+                >
+                  <span id="mp-btn-label">🇦🇷 Pagar {formatARS(Number(product.price_ars))} con Mercado Pago</span>
+                  <small>Tarjetas de crédito/débito, dinero en cuenta o transferencia</small>
+                </button>
 
-            <button
-              type="button"
-              class={`pay-btn pay-btn--pp ${initialCurrency === 'USD' ? 'is-recommended' : ''}`}
-              data-provider="paypal"
-              disabled={!ppReady}
-            >
-              <span id="pp-btn-label">🌎 Pagar {formatUSD(Number(product.price_usd))} con PayPal</span>
-              <small>Exterior · Tarjeta internacional o saldo PayPal</small>
-            </button>
-          </div>
+                <button
+                  type="button"
+                  class={`pay-btn pay-btn--pp ${recommendedCurrency === 'USD' ? 'is-recommended' : ''}`}
+                  data-provider="paypal"
+                  disabled={!ppReady}
+                >
+                  <span id="pp-btn-label">🌎 Pagar {formatUSD(Number(product.price_usd))} con PayPal</span>
+                  <small>Exterior · Tarjeta internacional o saldo PayPal</small>
+                </button>
+              </div>
 
-          {(!mpReady || !ppReady) && (
-            <p class="chk-config-note">
-              {!mpReady && !ppReady
-                ? 'Pasarelas pendientes de credenciales en .env (MERCADOPAGO_ACCESS_TOKEN y PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET).'
-                : !mpReady
-                  ? 'Mercado Pago pendiente de MERCADOPAGO_ACCESS_TOKEN en .env.'
-                  : 'PayPal pendiente de PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET en .env.'}
-            </p>
-          )}
+              {(!mpReady || !ppReady) && (
+                <p class="chk-config-note">
+                  {!mpReady && !ppReady
+                    ? 'Pasarelas pendientes de credenciales en Cloudflare (MERCADOPAGO_ACCESS_TOKEN y PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET).'
+                    : !mpReady
+                      ? 'Mercado Pago pendiente de MERCADOPAGO_ACCESS_TOKEN.'
+                      : 'PayPal pendiente de PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET.'}
+                </p>
+              )}
 
-          <p id="checkout-msg" class="chk-msg" aria-live="polite"></p>
-        </form>
+              <p id="checkout-msg" class="chk-msg" aria-live="polite"></p>
+            </form>
+          </>
+        )}
 
         <a href={product.landing_url || '/mis-cursos/'} class="chk-back">← Volver al detalle del producto</a>
       </div>
@@ -205,15 +273,79 @@ const categoryLabel =
 </BaseLayout>
 
 <script is:inline>
-  const form = document.getElementById('checkout-form');
-  const msg = document.getElementById('checkout-msg');
-  const payButtons = document.querySelectorAll('.pay-btn');
-  const couponInput = document.getElementById('coupon-input');
-  const applyCouponBtn = document.getElementById('apply-coupon-btn');
-  const couponMsg = document.getElementById('coupon-msg');
-  const mpLabel = document.getElementById('mp-btn-label');
-  const ppLabel = document.getElementById('pp-btn-label');
-  let activeCouponCode = '';
+  (function () {
+    // Tabs de Crear cuenta / Ya tengo cuenta dentro del Checkout
+    document.querySelectorAll('[data-chk-tab]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const target = tabBtn.getAttribute('data-chk-tab');
+        document.querySelectorAll('[data-chk-tab]').forEach((b) => b.classList.toggle('is-active', b === tabBtn));
+        document.querySelectorAll('[data-chk-panel]').forEach((panel) => {
+          panel.classList.toggle('is-hidden', panel.getAttribute('data-chk-panel') !== target);
+        });
+      });
+    });
+
+    const regForm = document.getElementById('chk-register-form');
+    regForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('chk-reg-msg');
+      const submitBtn = regForm.querySelector('button[type="submit"]');
+      const payload = Object.fromEntries(new FormData(regForm).entries());
+      submitBtn.disabled = true;
+      msgEl.textContent = 'Creando tu cuenta...';
+      msgEl.className = 'chk-msg';
+      try {
+        const res = await fetch('/api/auth/register/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No se pudo crear la cuenta.');
+        msgEl.textContent = '¡Cuenta creada! Habilitando medios de pago...';
+        window.location.reload();
+      } catch (err) {
+        msgEl.textContent = err.message || 'Error al crear la cuenta.';
+        msgEl.className = 'chk-msg is-error';
+        submitBtn.disabled = false;
+      }
+    });
+
+    const loginForm = document.getElementById('chk-login-form');
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('chk-login-msg');
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      const payload = Object.fromEntries(new FormData(loginForm).entries());
+      submitBtn.disabled = true;
+      msgEl.textContent = 'Iniciando sesión...';
+      msgEl.className = 'chk-msg';
+      try {
+        const res = await fetch('/api/auth/login/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Email o contraseña incorrectos.');
+        msgEl.textContent = '¡Listo! Habilitando medios de pago...';
+        window.location.reload();
+      } catch (err) {
+        msgEl.textContent = err.message || 'Error al iniciar sesión.';
+        msgEl.className = 'chk-msg is-error';
+        submitBtn.disabled = false;
+      }
+    });
+
+    const form = document.getElementById('checkout-form');
+    const msg = document.getElementById('checkout-msg');
+    const payButtons = document.querySelectorAll('.pay-btn');
+    const couponInput = document.getElementById('coupon-input');
+    const applyCouponBtn = document.getElementById('apply-coupon-btn');
+    const couponMsg = document.getElementById('coupon-msg');
+    const mpLabel = document.getElementById('mp-btn-label');
+    const ppLabel = document.getElementById('pp-btn-label');
+    let activeCouponCode = '';
 
   function formatArsClient(n) {
     return new Intl.NumberFormat('es-AR', {
@@ -314,9 +446,73 @@ const categoryLabel =
       }
     });
   });
+  })();
 </script>
 
 <style>
+  .chk-auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 18px 0;
+  }
+  .chk-tab {
+    background: #f4f1eb;
+    border: 1px solid #e6ddd4;
+    padding: 11px 10px;
+    font-family: var(--font-heading, 'Montserrat', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6a645e;
+    cursor: pointer;
+  }
+  .chk-tab.is-active {
+    background: #d78e8e;
+    border-color: #d78e8e;
+    color: #ffffff;
+  }
+  .chk-inline-auth {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .chk-inline-auth.is-hidden {
+    display: none;
+  }
+  .chk-inline-auth label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5c5550;
+  }
+  .chk-inline-auth input,
+  .chk-inline-auth select {
+    height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #dfd6cd;
+    font-size: 15px;
+    font-family: inherit;
+    background: #ffffff;
+  }
+  .chk-forgot-link {
+    display: inline-block;
+    font-size: 13px;
+    color: #c97e9f;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .chk-account-pill {
+    background: #f7f4ee;
+    border: 1px solid #eadfd9;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #5c5550;
+    margin-bottom: 16px;
+  }
   .chk-wrap {
     padding: 56px 0 84px;
   }

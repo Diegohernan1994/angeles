@@ -17,10 +17,20 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
   }
 
   try {
+    const auth = await getAuthenticatedProfile(request, cookies);
+    if (!auth) {
+      return new Response(
+        JSON.stringify({ error: 'Debés crear una cuenta o iniciar sesión para realizar la compra.' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const body = await request.json();
     const productSlug = String(body?.productSlug || '').trim();
-    const customerName = String(body?.customerName || '').trim();
-    const customerEmail = String(body?.customerEmail || '').trim().toLowerCase();
+    const customerName = String(body?.customerName || auth.profile.full_name || '').trim();
+    const customerEmail = String(auth.profile.email || auth.user.email || body?.customerEmail || '')
+      .trim()
+      .toLowerCase();
     const couponCode = String(body?.couponCode || '').trim().toUpperCase();
 
     if (!productSlug || !customerEmail || !customerEmail.includes('@')) {
@@ -63,15 +73,13 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       finalAmountUsd = applyPercentDiscount(finalAmountUsd, check.coupon.discount_percent, 2);
     }
 
-    const auth = await getAuthenticatedProfile(request, cookies);
-
     const { data: order, error: orderErr } = await admin
       .from('orders')
       .insert({
-        user_id: auth?.user?.id || null,
+        user_id: auth.user.id,
         product_id: product.id,
         customer_email: customerEmail,
-        customer_name: customerName || auth?.profile?.full_name || '',
+        customer_name: customerName || auth.profile.full_name || '',
         provider: 'paypal',
         currency: 'USD',
         amount: finalAmountUsd,

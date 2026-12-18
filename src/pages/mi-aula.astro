@@ -96,16 +96,33 @@ if (auth) {
 
           <form class="auth-form is-hidden" data-auth-form="register" id="form-register">
             <label>
-              Nombre y apellido
-              <input type="text" name="fullName" required autocomplete="name" placeholder="Tu nombre completo" />
-            </label>
-            <label>
-              Email
+              Correo electrónico
               <input type="email" name="email" required autocomplete="email" placeholder="tu@email.com" />
             </label>
             <label>
               Contraseña (mínimo 6 caracteres)
               <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            </label>
+            <label>
+              País
+              <select name="country" required>
+                <option value="Argentina" selected>Argentina</option>
+                <option value="Uruguay">Uruguay</option>
+                <option value="Chile">Chile</option>
+                <option value="Paraguay">Paraguay</option>
+                <option value="Bolivia">Bolivia</option>
+                <option value="Perú">Perú</option>
+                <option value="Colombia">Colombia</option>
+                <option value="México">México</option>
+                <option value="España">España</option>
+                <option value="Estados Unidos">Estados Unidos</option>
+                <option value="Ecuador">Ecuador</option>
+                <option value="Venezuela">Venezuela</option>
+                <option value="Costa Rica">Costa Rica</option>
+                <option value="Panamá">Panamá</option>
+                <option value="Brasil">Brasil</option>
+                <option value="Otro país">Otro país</option>
+              </select>
             </label>
             <button type="submit" class="btn-angeles" style="width:100%;">Crear mi cuenta</button>
             <p class="auth-msg" aria-live="polite"></p>
@@ -298,12 +315,14 @@ if (auth) {
     text-transform: uppercase;
     color: #6a6a6a;
   }
-  .auth-form input {
+  .auth-form input,
+  .auth-form select {
     height: 46px;
     padding: 10px 14px;
     border: 1px solid rgba(193, 140, 140, 0.45);
     font-family: var(--font-sans);
     font-size: 15px;
+    background: #ffffff;
   }
   .auth-msg {
     margin: 4px 0 0;
