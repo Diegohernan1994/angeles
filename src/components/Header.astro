@@ -6,7 +6,7 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
   <div class="header-container">
     <div class="header-logo">
       <a href="/" aria-label={SITE_CONFIG.name}>
-        <img src={SITE_CONFIG.logoUrl} alt={SITE_CONFIG.name} width="180" height="50" />
+        <img src={SITE_CONFIG.logoUrl} alt={SITE_CONFIG.name} width="180" height="32" fetchpriority="high" decoding="async" />
       </a>
     </div>
 
@@ -288,7 +288,7 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
   .cur-btn {
     border: none;
     background: transparent;
-    color: #7c746e;
+    color: #5c544e;
     font-family: 'Montserrat', sans-serif;
     font-size: 11px;
     font-weight: 600;
@@ -296,7 +296,6 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     padding: 5px 9px;
     border-radius: 999px;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
   }
 
   .cur-btn.is-active {

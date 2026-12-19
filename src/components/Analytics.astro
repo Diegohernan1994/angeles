@@ -12,6 +12,8 @@ const isAdminPath = Astro.url.pathname.startsWith('/admin');
   <script is:inline define:vars={{ ga4Id, googleTagId, primaryGoogleId, pixelId }}>
     (function () {
       let trackingLoaded = false;
+      let hitSent = false;
+      let deferredScheduled = false;
 
       function loadGoogleAndMeta() {
         if (trackingLoaded) return;
@@ -56,7 +58,29 @@ const isAdminPath = Astro.url.pathname.startsWith('/admin');
         }
       }
 
+      // Cargar terceros (GTM + Meta Pixel) en primera interacción o tras 4s para no bloquear LCP/TBT móvil
+      function scheduleThirdPartyLoad() {
+        if (trackingLoaded || deferredScheduled) return;
+        deferredScheduled = true;
+        const trigger = () => {
+          ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
+            window.removeEventListener(ev, trigger, { passive: true })
+          );
+          loadGoogleAndMeta();
+        };
+        ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
+          window.addEventListener(ev, trigger, { passive: true, once: true })
+        );
+        if (document.readyState === 'complete') {
+          setTimeout(trigger, 4000);
+        } else {
+          window.addEventListener('load', () => setTimeout(trigger, 4000), { once: true });
+        }
+      }
+
       function sendFirstPartyHit() {
+        if (hitSent) return;
+        hitSent = true;
         try {
           if (location.pathname.startsWith('/admin')) return;
           const params = new URLSearchParams(location.search);
@@ -91,17 +115,17 @@ const isAdminPath = Astro.url.pathname.startsWith('/admin');
       } catch {}
 
       if (consent === 'all') {
-        loadGoogleAndMeta();
+        scheduleThirdPartyLoad();
         sendFirstPartyHit();
       } else if (consent === 'essential') {
         // Usuario rechazó cookies de analítica y marketing (RGPD / CCPA)
       } else {
         // Sin decisión previa: esperar detección de región (/api/geo/)
         // En Europa (UE/EEE/UK/CH): opt-in estricto RGPD (no cargar hasta aceptar)
-        // En Argentina / resto de América: cargar y permitir rechazar desde el banner
+        // En Argentina / resto de América: diferir terceros para PageSpeed 95+ y permitir rechazar
         const onGeo = (geo) => {
           if (!geo || !geo.isEEA) {
-            loadGoogleAndMeta();
+            scheduleThirdPartyLoad();
             sendFirstPartyHit();
           }
         };

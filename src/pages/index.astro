@@ -8,9 +8,9 @@ const servicios = [
     icon: 'yinyang',
     title: 'Estudio Integral de Feng Shui',
     slides: [
-      '/uploads/2024/02/iStock-1161177015-scaled.jpg',
-      '/uploads/2024/02/iStock-1273168607-scaled.jpg',
-      '/uploads/2024/02/iStock-1310263880-scaled.jpg',
+      '/uploads/2024/02/iStock-1161177015-scaled.webp',
+      '/uploads/2024/02/iStock-1273168607-scaled.webp',
+      '/uploads/2024/02/iStock-1310263880-scaled.webp',
     ],
     htmlCopy:
       'Si ya estás viviendo en tu casa o tenés un negocio u oficina en donde desees aplicar Feng Shui, te puedo ayudar con mi <strong>servicio de Estudio Integral de Feng Shui</strong> para analizar el plano del espacio que estés habitando y de esta manera ordenar, equilibrar, curar y activar cada área del P’akua.',
@@ -22,9 +22,9 @@ const servicios = [
     icon: 'window',
     title: 'Diseño de interiores y decoración con feng shui',
     slides: [
-      '/uploads/2024/02/iStock-1150545984-scaled.jpg',
-      '/uploads/2024/02/iStock-1157525883-scaled.jpg',
-      '/uploads/2024/02/iStock-1393537665-scaled.jpg',
+      '/uploads/2024/02/iStock-1150545984-scaled.webp',
+      '/uploads/2024/02/iStock-1157525883-scaled.webp',
+      '/uploads/2024/02/iStock-1393537665-scaled.webp',
     ],
     htmlCopy:
       'Si te encontrás en una etapa más temprana en la cual estás construyendo tu espacio o ya finalizaste la construcción del mismo, te puedo ayudar con mi <strong>servicio de diseño de interiores y decoración</strong> de tu casa en el estilo que más te guste con Feng Shui, para de esta manera gozar del bienestar en tu vida desde el primer instante.',
@@ -36,9 +36,9 @@ const servicios = [
     icon: 'home-sun',
     title: 'Anteproyecto con Feng shui y disciplinas holísticas',
     slides: [
-      '/uploads/2024/02/iStock-1338567665-scaled.jpg',
-      '/uploads/2024/02/iStock-1386179485-scaled.jpg',
-      '/uploads/2024/02/iStock-1502101902-scaled.jpg',
+      '/uploads/2024/02/iStock-1338567665-scaled.webp',
+      '/uploads/2024/02/iStock-1386179485-scaled.webp',
+      '/uploads/2024/02/iStock-1502101902-scaled.webp',
     ],
     htmlCopy:
       'Si estás en la búsqueda del lote perfecto para tu próximo proyecto, ya sea vivienda u oficina, te puedo ayudar con el <strong>servicio de anteproyecto con Feng shui y disciplinas holísticas</strong> para hacer la mejor elección.',
@@ -69,6 +69,19 @@ const testimonios = [
 >
   <!-- 1. HERO SAKURA (Réplica 100% Slider Revolution) -->
   <section class="hero-sakura">
+    <picture class="hero-bg-picture" aria-hidden="true">
+      <source media="(max-width: 768px)" srcset="/uploads/2024/02/flores-sakura-mobile.webp" type="image/webp" />
+      <img
+        src="/uploads/2024/02/flores-sakura-scaled.webp"
+        alt=""
+        class="hero-bg-img"
+        width="1600"
+        height="900"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </picture>
     <div class="hero-sakura__inner">
       <div class="hero-quote-rotator" aria-live="polite">
         <p class="hero-quote is-active">
@@ -79,12 +92,14 @@ const testimonios = [
         </p>
       </div>
       <img
-        src="/uploads/2024/02/Angeles_logo_sin-fondo-1.png"
+        src="/uploads/2024/02/Angeles_logo_sin-fondo-1.webp"
         alt="Ángeles Achilles Feng Shui"
         class="hero-emblem"
         width="334"
         height="334"
         loading="eager"
+        fetchpriority="high"
+        decoding="async"
       />
       <a href="#feng-shui" class="hero-scroll-btn" aria-label="Bajar a contenido">
         <span>»</span>
@@ -96,9 +111,9 @@ const testimonios = [
   <section id="feng-shui" class="intro-fengshui">
     <div class="container intro-grid">
       <div class="intro-copy">
-        <h2>
+        <h1>
           Conecta, armoniza y potencia tu espacio y tu vida con Feng Shui… Te propongo soñar creando tu lugar sano y radiante
-        </h2>
+        </h1>
         <p>
           <strong>Todo es energía,</strong> viento y agua, aquello que podemos ver y tocar y aquello que es invisible, pero está, se siente, se percibe.
           <strong>Los espacios tienen su propia energía, sus muros, sus cielos, sus pisos se impregnan de sentimientos y emociones</strong>
@@ -110,11 +125,12 @@ const testimonios = [
       </div>
       <div class="intro-pakua">
         <img
-          src="/uploads/2024/02/yin-7020701_1920-3.png"
+          src="/uploads/2024/02/yin-7020701_1920-3.webp"
           alt="Mapa P'akua y Yin Yang"
           width="350"
           height="350"
           loading="lazy"
+          decoding="async"
         />
       </div>
     </div>
@@ -129,8 +145,8 @@ const testimonios = [
   <section class="ebook-banner">
     <div class="container ebook-grid">
       <div class="ebook-left">
-        <h4>Si quieres identificar los 5 elementos en tu hogar, descarga el Ebook gratuito</h4>
-        <div class="five-elements" aria-label="Los 5 elementos del Feng Shui: Agua, Madera, Fuego, Tierra y Metal">
+        <h2>Si quieres identificar los 5 elementos en tu hogar, descarga el Ebook gratuito</h2>
+        <div class="five-elements" role="group" aria-label="Los 5 elementos del Feng Shui: Agua, Madera, Fuego, Tierra y Metal">
           <!-- Agua -->
           <span title="Agua">
             <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -188,7 +204,7 @@ const testimonios = [
   <section class="asesoria-section">
     <div class="container asesoria-grid">
       <div class="asesoria-copy">
-        <h1>Asesoría Personalizada: Hablemos de Tu Hogar</h1>
+        <h2>Asesoría Personalizada: Hablemos de Tu Hogar</h2>
         <span class="short-rule"></span>
         <p>
           Se trata de una reunión de 2 horas, uno a uno <strong>donde descubrirás la potencialidad de tu casa.</strong>
@@ -206,9 +222,12 @@ const testimonios = [
       </div>
       <div class="asesoria-photo">
         <img
-          src="/uploads/2024/08/Angeles-Achilles-Espacios-Feng-Shui-Asesoria.jpg"
+          src="/uploads/2024/08/Angeles-Achilles-Espacios-Feng-Shui-Asesoria.webp"
           alt="Asesoría Personalizada de Feng Shui con Ángeles Achilles"
+          width="900"
+          height="696"
           loading="lazy"
+          decoding="async"
         />
       </div>
     </div>
@@ -217,15 +236,18 @@ const testimonios = [
   <!-- 6. CITA MARIO BENEDETTI -->
   <section class="benedetti-banner">
     <div class="container benedetti-inner">
-      <h5>
+      <p class="benedetti-quote">
         “La vivienda no es sólo un bien inmobiliario, es también una forma de consolidación espiritual”
-      </h5>
-      <h4>Mario Benedetti.</h4>
+      </p>
+      <p class="benedetti-author">Mario Benedetti.</p>
       <img
-        src="/uploads/2024/02/Angeles_logo-blanco-e1708020297535.png"
+        src="/uploads/2024/02/Angeles_logo-blanco-e1708020297535.webp"
         alt="Ángeles Achilles"
         class="benedetti-logo"
+        width="270"
+        height="75"
         loading="lazy"
+        decoding="async"
       />
     </div>
   </section>
@@ -276,7 +298,10 @@ const testimonios = [
                     src={src}
                     alt={`${srv.title} — imagen ${sIdx + 1}`}
                     class={sIdx === 0 ? 'is-active' : ''}
-                    loading={sIdx === 0 ? 'eager' : 'lazy'}
+                    width="900"
+                    height="600"
+                    loading="lazy"
+                    decoding="async"
                   />
                 ))}
                 <button type="button" class="car-btn car-prev" aria-label="Imagen anterior">‹</button>
@@ -299,9 +324,9 @@ const testimonios = [
   <!-- 8. SEGUNDO BANNER CITA -->
   <section class="quote-banner-2">
     <div class="container quote-banner-2__inner">
-      <h5>
+      <p class="quote-banner-2__text">
         «Recuerda que nuestro hogar es nuestro refugio, nuestro templo y en él proyectamos, soñamos, descansamos, nos reunimos, estudiamos y trabajamos; entonces es necesario que la armonía reine en el espacio para gozar de una vida próspera y abundante en todos los aspectos.»
-      </h5>
+      </p>
       <img
         src="/uploads/2024/02/cropped-Angeles_logo_sin-fondo-e1707962538247.png"
         alt="Emblema Ángeles Achilles"
@@ -309,6 +334,7 @@ const testimonios = [
         width="108"
         height="108"
         loading="lazy"
+        decoding="async"
       />
     </div>
   </section>
@@ -320,12 +346,15 @@ const testimonios = [
         <img
           src="/uploads/2024/02/Angeles-Achilles-foto.png"
           alt="Ángeles Achilles"
+          width="500"
+          height="660"
           loading="lazy"
+          decoding="async"
         />
       </div>
       <div class="sobre-mi-copy">
-        <h4>¿Quién soy?</h4>
-        <h3>Ángeles Achilles</h3>
+        <p class="sobre-mi-eyebrow">¿Quién soy?</p>
+        <h2>Ángeles Achilles</h2>
         <p>
           Trabajé varios años como contadora de una empresa de real estate, desarrolladora de importantes y elegantes emprendimientos inmobiliarios, allí rodeada de arquitectos comencé a descubrir mi parte creativa, donde mi inclinación sobre el interiorismo me llevó a aprender decoración y como vestir los espacios.
         </p>
@@ -348,7 +377,7 @@ const testimonios = [
   <section id="contacto" class="contacto-section">
     <div class="container contacto-grid">
       <div class="contacto-info">
-        <h3>Contacto</h3>
+        <h2>Contacto</h2>
         <p>Enviame tu consulta completando el formulario o a los siguientes medios de contacto.</p>
         <ul class="contacto-list">
           <li>
@@ -473,18 +502,35 @@ const testimonios = [
   .hero-sakura {
     position: relative;
     min-height: 440px;
-    background-image: url('/uploads/2024/02/flores-sakura-scaled.jpg');
-    background-size: cover;
-    background-position: center;
+    background-color: #f6ebe9;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 36px 20px;
     text-align: center;
+    overflow: hidden;
+  }
+
+  .hero-bg-picture {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hero-bg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
   }
 
   .hero-sakura__inner {
+    position: relative;
+    z-index: 1;
     max-width: 960px;
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -493,9 +539,19 @@ const testimonios = [
 
   .hero-quote-rotator {
     position: relative;
-    min-height: 54px;
+    min-height: 96px;
+    width: 100%;
     display: grid;
     place-items: center;
+  }
+
+  @media (max-width: 640px) {
+    .hero-sakura {
+      min-height: 500px;
+    }
+    .hero-quote-rotator {
+      min-height: 185px;
+    }
   }
 
   .hero-quote {
@@ -568,7 +624,7 @@ const testimonios = [
     gap: 24px;
   }
 
-  .intro-copy h2 {
+  .intro-copy h1 {
     margin: 0 0 22px;
     font-family: var(--font-sans);
     font-size: clamp(20px, 2.2vw, 25px);
@@ -622,7 +678,7 @@ const testimonios = [
     content: '';
     position: absolute;
     inset: 0;
-    background-image: url('/uploads/2024/02/flores-sakura-scaled.jpg');
+    background-image: url('/uploads/2024/02/flores-sakura-scaled.webp');
     background-size: cover;
     background-position: center;
     opacity: 0.14;
@@ -638,7 +694,7 @@ const testimonios = [
     align-items: center;
   }
 
-  .ebook-left h4 {
+  .ebook-left h2 {
     margin: 0 0 24px;
     font-family: var(--font-sans);
     font-size: clamp(20px, 2.4vw, 28px);
@@ -716,7 +772,7 @@ const testimonios = [
     gap: 32px;
   }
 
-  .asesoria-copy h1 {
+  .asesoria-copy h2 {
     margin: 0 0 16px;
     font-family: var(--font-sans);
     font-size: clamp(22px, 2.5vw, 28px);
@@ -783,7 +839,7 @@ const testimonios = [
     align-items: center;
   }
 
-  .benedetti-inner h5 {
+  .benedetti-quote {
     margin: 0 0 10px;
     font-family: var(--font-quote);
     font-size: clamp(19px, 2.2vw, 24px);
@@ -794,7 +850,7 @@ const testimonios = [
     text-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
   }
 
-  .benedetti-inner h4 {
+  .benedetti-author {
     margin: 0 0 22px;
     font-family: var(--font-serif);
     font-size: 18px;
@@ -968,7 +1024,7 @@ const testimonios = [
     gap: 20px;
   }
 
-  .quote-banner-2 h5 {
+  .quote-banner-2__text {
     margin: 0;
     font-family: var(--font-quote);
     font-size: clamp(18px, 2.1vw, 24px);
@@ -1021,16 +1077,17 @@ const testimonios = [
     object-fit: contain;
   }
 
-  .sobre-mi-copy h4 {
+  .sobre-mi-copy .sobre-mi-eyebrow {
     margin: 0 0 6px;
     font-family: var(--font-sans);
     font-size: clamp(22px, 2.5vw, 32px);
     font-weight: 400;
     text-transform: uppercase;
     color: #d78e8e;
+    line-height: 1.25;
   }
 
-  .sobre-mi-copy h3 {
+  .sobre-mi-copy h2 {
     margin: 0 0 22px;
     font-family: var(--font-sans);
     font-size: clamp(26px, 3vw, 37px);
@@ -1072,7 +1129,7 @@ const testimonios = [
     align-items: start;
   }
 
-  .contacto-info h3 {
+  .contacto-info h2 {
     margin: 0 0 14px;
     font-family: var(--font-sans);
     font-size: clamp(26px, 2.8vw, 36px);

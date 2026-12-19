@@ -2,7 +2,7 @@
 // Banner de privacidad y cookies compatible con RGPD (Europa), Ley 25.326 (Argentina) y CCPA/LGPD (América)
 ---
 
-<div id="aa-cookie-banner" class="ck-banner" hidden role="dialog" aria-label="Preferencias de privacidad y cookies">
+<div id="aa-cookie-banner" class="ck-banner" role="dialog" aria-label="Preferencias de privacidad y cookies" aria-hidden="true">
   <div class="ck-text">
     <strong>Privacidad y cookies</strong>
     <p id="ck-desc">
@@ -33,9 +33,18 @@
     flex-direction: column;
     gap: 12px;
     font-family: var(--font-body, 'Quicksand', sans-serif);
+    contain: layout style;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(14px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
   }
-  .ck-banner[hidden] {
-    display: none;
+  .ck-banner.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
   }
   .ck-text strong {
     display: block;
@@ -43,17 +52,17 @@
     font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #ce8b89;
+    color: #9e5353;
     margin-bottom: 4px;
   }
   .ck-text p {
     margin: 0;
     font-size: 13px;
     line-height: 1.5;
-    color: #5c5550;
+    color: #4f4843;
   }
   .ck-text a {
-    color: #ce8b89;
+    color: #9e5353;
     text-decoration: underline;
   }
   .ck-actions {
@@ -71,23 +80,22 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: 0.15s ease;
   }
   .ck-btn--ghost {
     background: #f6f1eb;
     border: 1px solid #dfd3c8;
-    color: #5c5550;
+    color: #4f4843;
   }
   .ck-btn--ghost:hover {
     background: #ece3da;
   }
   .ck-btn--primary {
-    background: #ce8b89;
-    border: 1px solid #ce8b89;
+    background: #a95d5b;
+    border: 1px solid #a95d5b;
     color: #ffffff;
   }
   .ck-btn--primary:hover {
-    background: #bc7775;
+    background: #924c4a;
   }
   @media (max-width: 520px) {
     .ck-banner {
@@ -112,24 +120,29 @@
       try { return localStorage.getItem('aa_consent'); } catch { return null; }
     }
 
+    function showBanner(show) {
+      banner.classList.toggle('is-visible', show);
+      banner.setAttribute('aria-hidden', show ? 'false' : 'true');
+    }
+
     function saveConsent(val) {
       try { localStorage.setItem('aa_consent', val); } catch {}
       document.cookie = 'aa_consent=' + val + '; path=/; max-age=15552000; SameSite=Lax';
-      banner.hidden = true;
+      showBanner(false);
       if (val === 'all' && typeof window.__AA_ENABLE_ANALYTICS === 'function') {
         window.__AA_ENABLE_ANALYTICS();
       }
     }
 
     if (!getConsent()) {
-      banner.hidden = false;
+      showBanner(true);
     }
 
     acceptBtn.addEventListener('click', () => saveConsent('all'));
     essentialBtn.addEventListener('click', () => saveConsent('essential'));
 
     window.openCookiePreferences = () => {
-      banner.hidden = false;
+      showBanner(true);
     };
   })();
 </script>

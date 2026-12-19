@@ -11,7 +11,7 @@ export const SITE_CONFIG = {
   whatsappNumber: '5491149749932',
   whatsappUrl: 'https://wa.me/5491149749932',
   instagramUrl: 'https://www.instagram.com/angelesachilles/',
-  logoUrl: '/uploads/2024/02/Recurso-3@4x.png',
+  logoUrl: '/uploads/2024/02/Recurso-3@4x.webp',
   metaPixelId: import.meta.env.PUBLIC_META_PIXEL_ID || '1024778239316408',
   ga4Id: import.meta.env.PUBLIC_GA4_ID || 'G-7NRX9CHHF8',
   googleTagId: import.meta.env.PUBLIC_GOOGLE_TAG_ID || 'GT-P8VLZBTH',
