@@ -1,5 +1,18 @@
 ---
 import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
+
+const pathname = Astro.url.pathname.toLowerCase();
+const showCurrencySwitch =
+  pathname.startsWith('/mis-cursos') ||
+  pathname.startsWith('/producto/') ||
+  pathname.startsWith('/cursos/') ||
+  pathname.startsWith('/checkout/') ||
+  pathname.startsWith('/ebooks-plantas') ||
+  pathname.startsWith('/asesoria-personalizada') ||
+  pathname.startsWith('/terapia-para-tu-casa') ||
+  pathname.startsWith('/radiestesia') ||
+  pathname.startsWith('/programa-tu-casa-tu-aliada') ||
+  pathname.startsWith('/tu-casa-tu-aliada');
 ---
 
 <header class="site-header-custom">
@@ -34,10 +47,12 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/navigation';
     </nav>
 
     <div class="header-actions">
-      <div class="currency-switch" id="header-currency-switch" role="group" aria-label="Moneda">
-        <button type="button" class="cur-btn is-active" data-set-currency="ARS" title="Pesos Argentinos (ARS)">ARS</button>
-        <button type="button" class="cur-btn" data-set-currency="USD" title="Dólares (USD)">USD</button>
-      </div>
+      {showCurrencySwitch && (
+        <div class="currency-switch" id="header-currency-switch" role="group" aria-label="Moneda">
+          <button type="button" class="cur-btn is-active" data-set-currency="ARS" title="Pesos Argentinos (ARS)">ARS</button>
+          <button type="button" class="cur-btn" data-set-currency="USD" title="Dólares (USD)">USD</button>
+        </div>
+      )}
       <a href="/mi-aula/" class="login-btn" id="header-auth-btn">Iniciar sesión</a>
       <button
         type="button"
